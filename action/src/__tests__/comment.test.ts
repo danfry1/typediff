@@ -74,7 +74,7 @@ describe('formatComment', () => {
             kind: 'changed',
             path: 'MyType',
             semver: 'major',
-            description: "Type changed from 'a' | 'b' to 'c'",
+            description: "Type changed from 'a' | 'b' to 'c' (see C:\\temp)",
           },
         ],
       }),
@@ -82,8 +82,9 @@ describe('formatComment', () => {
 
     const comment = formatComment(results)
 
-    // The pipe in the description should be escaped so it doesn't break the markdown table
+    // Pipes and backslashes in the description are escaped so they don't break the markdown table.
     expect(comment).toContain("'a' \\| 'b'")
+    expect(comment).toContain('C:\\\\temp')
     expect(comment).not.toMatch(/\| 'a' \| 'b' \|/u)
   })
 
