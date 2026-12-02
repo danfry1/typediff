@@ -65,12 +65,12 @@ function parseNpmDiff(diff: string): ChangedPackage[] {
   // Pattern: "node_modules/pkg" or "node_modules/@scope/pkg"
   // Also match nested entries like "node_modules/parent/node_modules/@scope/child"
   // by capturing only the last node_modules segment.
-  const pkgHeaderRe = /^\s*"(?:node_modules\/.*\/)?node_modules\/((?:@[^/]+\/)?[^/"]+)":\s*\{?\s*$/
+  const pkgHeaderRe = /^\s*"(?:node_modules\/.*\/)?node_modules\/(?<name>(?:@[^/]+\/)?[^/"]+)":\s*\{?\s*$/u
   // Version lines: -"version": "X" or +"version": "X"
-  const oldVersionRe = /^-\s*"version":\s*"([^"]+)"/
-  const newVersionRe = /^\+\s*"version":\s*"([^"]+)"/
+  const oldVersionRe = /^-\s*"version":\s*"(?<version>[^"]+)"/u
+  const newVersionRe = /^\+\s*"version":\s*"(?<version>[^"]+)"/u
   // Workspace resolved
-  const workspaceResolvedRe = /"resolved":\s*"(file:|workspace:)/
+  const workspaceResolvedRe = /"resolved":\s*"(?<protocol>file:|workspace:)/u
 
   for (const line of lines) {
     // Check for a new package header (context line, not prefixed with +/-)
@@ -144,11 +144,11 @@ function parseYarnDiff(diff: string): ChangedPackage[] {
 
   // Package header: -name@version: or +name@version:
   // Yarn Classic: -pkg@^1.0.0:  |  Yarn Berry: -"pkg@npm:^1.0.0":
-  const removedPkgRe = /^-"?((?:@[^@"]+\/)?[^@"\s]+)@.+:\s*$/
-  const addedPkgRe = /^\+"?((?:@[^@"]+\/)?[^@"\s]+)@.+:\s*$/
+  const removedPkgRe = /^-"?(?<name>(?:@[^@"]+\/)?[^@"\s]+)@.+:\s*$/u
+  const addedPkgRe = /^\+"?(?<name>(?:@[^@"]+\/)?[^@"\s]+)@.+:\s*$/u
   // Classic: -  version "1.0.0"  |  Berry: -  version: 1.0.0 or -  version: "1.0.0"
-  const removedVersionRe = /^-\s+version:?\s+"?([^"\s]+)"?\s*$/
-  const addedVersionRe = /^\+\s+version:?\s+"?([^"\s]+)"?\s*$/
+  const removedVersionRe = /^-\s+version:?\s+"?(?<version>[^"\s]+)"?\s*$/u
+  const addedVersionRe = /^\+\s+version:?\s+"?(?<version>[^"\s]+)"?\s*$/u
 
   for (const line of lines) {
     const rmPkgMatch = line.match(removedPkgRe)
@@ -203,8 +203,8 @@ function parsePnpmDiff(diff: string): ChangedPackage[] {
   const results: ChangedPackage[] = []
 
   // Pattern: -  /pkg@version: or +  /pkg@version:
-  const removedRe = /^-\s*\/?((?:@[^@]+\/)?[^@]+)@([^:]+):\s*$/
-  const addedRe = /^\+\s*\/?((?:@[^@]+\/)?[^@]+)@([^:]+):\s*$/
+  const removedRe = /^-\s*\/?(?<name>(?:@[^@]+\/)?[^@]+)@(?<version>[^:]+):\s*$/u
+  const addedRe = /^\+\s*\/?(?<name>(?:@[^@]+\/)?[^@]+)@(?<version>[^:]+):\s*$/u
 
   let removedPkg: string | null = null
   let removedVersion: string | null = null
@@ -213,7 +213,7 @@ function parsePnpmDiff(diff: string): ChangedPackage[] {
     const rmMatch = line.match(removedRe)
     if (rmMatch) {
       // Strip pnpm peer-dep suffix: 5.17.0(react@18.2.0) → 5.17.0
-      const ver = rmMatch[2].replace(/\(.*\)$/, '')
+      const ver = rmMatch[2].replace(/\(.*\)$/u, '')
       // Skip workspace/link/file packages — they are local references, not npm versions
       if (ver.startsWith('link:') || ver.startsWith('file:') || ver.startsWith('workspace:')) {
         continue
@@ -226,7 +226,7 @@ function parsePnpmDiff(diff: string): ChangedPackage[] {
     const addMatch = line.match(addedRe)
     if (addMatch && removedPkg === addMatch[1] && removedVersion) {
       // Strip pnpm peer-dep suffix: 5.17.0(react@18.2.0) → 5.17.0
-      const newVer = addMatch[2].replace(/\(.*\)$/, '')
+      const newVer = addMatch[2].replace(/\(.*\)$/u, '')
       if (newVer.startsWith('link:') || newVer.startsWith('file:') || newVer.startsWith('workspace:')) {
         removedPkg = null
         removedVersion = null
@@ -267,7 +267,7 @@ function parseBunDiff(diff: string): ChangedPackage[] {
   const results: ChangedPackage[] = []
 
   // Pattern: "pkg-name": ["pkg-name@version", ...
-  const entryRe = /^\s*"((?:@[^"]+\/)?[^"]+)":\s*\["(?:(?:@[^"]+\/)?[^"]+)@([^"]+)"/
+  const entryRe = /^\s*"(?<name>(?:@[^"]+\/)?[^"]+)":\s*\["(?:(?:@[^"]+\/)?[^"]+)@(?<version>[^"]+)"/u
 
   let removedPkg: string | null = null
   let removedVersion: string | null = null

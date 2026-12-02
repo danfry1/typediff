@@ -252,7 +252,7 @@ function formatChangeSet(result: ChangeSet, opts: PrettyFormatOptions): string {
 }
 
 function incrementMajor(version: string): string | null {
-  const match = version.match(/^(\d+)\./)
+  const match = version.match(/^(?<major>\d+)\./u)
   if (!match) return null
   const major = parseInt(match[1], 10)
   // For 0.x, suggest 1.0.0

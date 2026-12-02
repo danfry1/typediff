@@ -53,7 +53,7 @@ export function formatComment(results: ChangeSet[]): string {
         lines.push('| Change | Path | Severity | Description |')
         lines.push('| ------ | ---- | -------- | ----------- |')
         for (const change of result.changes) {
-          const escapedDesc = change.description.replace(/\|/g, '\\|')
+          const escapedDesc = change.description.replace(/\|/gu, '\\|')
           lines.push(
             `| ${change.kind} | \`${change.path}\` | ${change.semver} | ${escapedDesc} |`,
           )

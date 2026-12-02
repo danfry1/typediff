@@ -84,7 +84,7 @@ export function resolveWorkspaces(rootDir: string, filter?: string): WorkspaceIn
   const workspaceDirSet = new Set<string>()
   for (const glob of workspaceGlobs) {
     // Find the static prefix before any glob characters
-    const firstGlobChar = glob.search(/[*?{[]/)
+    const firstGlobChar = glob.search(/[*?{[]/u)
     if (firstGlobChar === -1) {
       // No glob characters — treat as literal directory
       const dirPath = join(absRoot, glob)

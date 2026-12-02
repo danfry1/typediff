@@ -84,7 +84,7 @@ describe('formatComment', () => {
 
     // The pipe in the description should be escaped so it doesn't break the markdown table
     expect(comment).toContain("'a' \\| 'b'")
-    expect(comment).not.toMatch(/\| 'a' \| 'b' \|/)
+    expect(comment).not.toMatch(/\| 'a' \| 'b' \|/u)
   })
 
   it('renders mixed results with both verified and mismatched', () => {

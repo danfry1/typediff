@@ -33,14 +33,14 @@ export function createResolvedHost(compilerOptions?: ts.CompilerOptions): ts.Com
   host.fileExists = (fileName: string) => {
     if (origFileExists(fileName)) return true
     if (fileName.endsWith('.mjs')) {
-      return existsSync(fileName.replace(/\.mjs$/, '.d.mts'))
+      return existsSync(fileName.replace(/\.mjs$/u, '.d.mts'))
     }
     return false
   }
 
   host.getSourceFile = (fileName: string, languageVersionOrOptions: ts.ScriptTarget | ts.CreateSourceFileOptions, onError?: (message: string) => void) => {
     if (fileName.endsWith('.mjs') && !existsSync(fileName)) {
-      const dts = fileName.replace(/\.mjs$/, '.d.mts')
+      const dts = fileName.replace(/\.mjs$/u, '.d.mts')
       if (existsSync(dts)) {
         const content = readFileSync(dts, 'utf-8')
         return ts.createSourceFile(fileName, content, languageVersionOrOptions, true)
@@ -194,7 +194,7 @@ function extractWithChecker(
  * false-positive "removed + added" diffs when comparing two extractions.
  */
 function normalizeSymbolName(name: string): string {
-  const match = name.match(/^__@(\w+)@\d+$/)
+  const match = name.match(/^__@(?<symbol>\w+)@\d+$/u)
   if (match) {
     return `[Symbol.${match[1]}]`
   }
@@ -340,16 +340,16 @@ function getSignature(
  */
 function normalizeImportPaths(sig: string): string {
   return sig.replace(
-    /typeof import\("([^"]*)"\)/g,
+    /typeof import\("(?<path>[^"]*)"\)/gu,
     (_match, fullPath: string) => {
       // Strip common temp/cache prefixes: keep path from the package root.
       // Patterns: /tmp/typediff-cache/pkg@1.0.0/lib/foo → lib/foo
       //           /var/.../typediff-cache/pkg@1.0.0/dist/types → dist/types
       //           /node_modules/pkg/lib/foo → lib/foo
-      const cacheMatch = fullPath.match(/typediff-cache\/[^/]+\/(.+)$/)
+      const cacheMatch = fullPath.match(/typediff-cache\/[^/]+\/(?<path>.+)$/u)
       if (cacheMatch) return `typeof import("${cacheMatch[1]}")`
 
-      const nmMatch = fullPath.match(/node_modules\/(?:@[^/]+\/)?[^/]+\/(.+)$/)
+      const nmMatch = fullPath.match(/node_modules\/(?:@[^/]+\/)?[^/]+\/(?<path>.+)$/u)
       if (nmMatch) return `typeof import("${nmMatch[1]}")`
 
       // Fallback: keep the last two path segments to avoid collisions

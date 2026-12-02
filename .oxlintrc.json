@@ -60,9 +60,7 @@
     "unicorn/no-nested-ternary": "off",
     "no-nested-ternary": "off",
     "unicorn/prefer-string-slice": "off",
-    "one-var": "off",
-    "prefer-named-capture-group": "off",
-    "require-unicode-regexp": "off"
+    "one-var": "off"
   },
   "overrides": [
     {

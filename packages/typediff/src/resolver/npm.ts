@@ -48,7 +48,7 @@ export interface NpmResolveOptions {
  * 4. Default (registry.npmjs.org)
  */
 function getRegistry(packageName: string, options?: NpmResolveOptions): string {
-  if (options?.registry) return options.registry.replace(/\/$/, '')
+  if (options?.registry) return options.registry.replace(/\/$/u, '')
 
   const rcPaths = [
     resolve(process.cwd(), '.npmrc'),
@@ -75,17 +75,17 @@ function getRegistry(packageName: string, options?: NpmResolveOptions): string {
 
 /** Parse global registry from .npmrc content string. */
 export function parseRegistryFromNpmrc(content: string): string | undefined {
-  const match = content.match(/^\s*registry\s*=\s*(.+)\s*$/m)
-  if (match) return match[1].trim().replace(/\/$/, '')
+  const match = content.match(/^\s*registry\s*=\s*(?<registry>.+)\s*$/mu)
+  if (match) return match[1].trim().replace(/\/$/u, '')
   return undefined
 }
 
 /** Parse scoped registry from .npmrc content string. */
 export function parseScopedRegistryFromNpmrc(content: string, scope: string): string | undefined {
-  const escapedScope = scope.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const re = new RegExp(`^\\s*${escapedScope}:registry\\s*=\\s*(.+)\\s*$`, 'm')
+  const escapedScope = scope.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+  const re = new RegExp(`^\\s*${escapedScope}:registry\\s*=\\s*(?<registry>.+)\\s*$`, 'mu')
   const match = content.match(re)
-  if (match) return match[1].trim().replace(/\/$/, '')
+  if (match) return match[1].trim().replace(/\/$/u, '')
   return undefined
 }
 
@@ -157,7 +157,7 @@ function getAuthHeaders(registry: string): Record<string, string> {
   try {
     const url = new URL(registry)
     // Use host+pathname for path-scoped auth matching (e.g. //registry.example.com/repo-b/:_authToken=...)
-    const registryHostPath = (url.host + url.pathname).replace(/\/$/, '')
+    const registryHostPath = (url.host + url.pathname).replace(/\/$/u, '')
     for (const rcPath of rcPaths) {
       if (!existsSync(rcPath)) continue
       const content = readFileSync(rcPath, 'utf-8')
@@ -172,7 +172,7 @@ function getAuthHeaders(registry: string): Record<string, string> {
 }
 
 function getCacheDir(packageName: string, version: string, registry?: string): string {
-  const safeName = packageName.replace(/\//g, '__').replace(/^@/, '')
+  const safeName = packageName.replace(/\//gu, '__').replace(/^@/u, '')
   if (registry && registry !== DEFAULT_REGISTRY) {
     // Include a registry hash to isolate caches across different registries
     const regHash = createHash('sha256').update(registry).digest('hex').slice(0, 8)

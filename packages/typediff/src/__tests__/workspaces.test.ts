@@ -95,6 +95,6 @@ describe('runWorkspaces', () => {
         undefined,
         FIXTURE_ROOT,
       ),
-    ).rejects.toThrow(/failed/)
+    ).rejects.toThrow(/failed/u)
   })
 })
