@@ -6,7 +6,7 @@ import { formatPretty } from '../cli/formatters/pretty.js'
 /** Strip ANSI escape codes so assertions can check plain text content. */
 function strip(s: string): string {
   // eslint-disable-next-line no-control-regex
-  return s.replace(/\x1b\[[0-9;]*m/g, '')
+  return s.replace(/\x1b\[[0-9;]*m/gu, '')
 }
 
 const sampleResult: ChangeSet = {
@@ -61,7 +61,7 @@ describe('Pretty formatter', () => {
 
   it('shows "BREAKING" for major changes', () => {
     const output = strip(formatPretty([sampleResult]))
-    expect(output).toMatch(/BREAKING/i)
+    expect(output).toMatch(/BREAKING/iu)
   })
 
   it('shows individual change paths', () => {

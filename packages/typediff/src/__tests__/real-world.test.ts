@@ -150,7 +150,7 @@ describe('real-world regression tests', () => {
 
       // No child should have the raw __@...@NNN form
       for (const child of iface1.children) {
-        expect(child.name).not.toMatch(/__@\w+@\d+/)
+        expect(child.name).not.toMatch(/__@\w+@\d+/u)
       }
     })
 

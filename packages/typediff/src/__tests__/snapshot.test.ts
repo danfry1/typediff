@@ -73,7 +73,7 @@ describe('snapshot', () => {
         packageVersion: '1.0.0',
         createdAt: '2026-01-01T00:00:00.000Z',
       }))
-      expect(() => loadSnapshot(filePath)).toThrow(/entryPoints/)
+      expect(() => loadSnapshot(filePath)).toThrow(/entryPoints/u)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -92,7 +92,7 @@ describe('snapshot', () => {
         createdAt: '2026-01-01T00:00:00.000Z',
         entryPoints: 'not-an-object',
       }))
-      expect(() => loadSnapshot(filePath)).toThrow(/entryPoints/)
+      expect(() => loadSnapshot(filePath)).toThrow(/entryPoints/u)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -110,7 +110,7 @@ describe('snapshot', () => {
         packageVersion: '1.0.0',
         entryPoints: { '.': { exports: 'not-an-array', packageName: 'test', version: '1.0.0', entryPoint: '.' } },
       }))
-      expect(() => loadSnapshot(filePath)).toThrow(/malformed exports/)
+      expect(() => loadSnapshot(filePath)).toThrow(/malformed exports/u)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -135,7 +135,7 @@ describe('snapshot', () => {
           },
         },
       }))
-      expect(() => loadSnapshot(filePath)).toThrow(/malformed export/)
+      expect(() => loadSnapshot(filePath)).toThrow(/malformed export/u)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -169,7 +169,7 @@ describe('snapshot', () => {
           },
         },
       }))
-      expect(() => loadSnapshot(filePath)).toThrow(/malformed export/)
+      expect(() => loadSnapshot(filePath)).toThrow(/malformed export/u)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -187,7 +187,7 @@ describe('snapshot', () => {
         packageVersion: '1.0.0',
         entryPoints: {},
       }))
-      expect(() => loadSnapshot(filePath)).toThrow(/at least one entry point/)
+      expect(() => loadSnapshot(filePath)).toThrow(/at least one entry point/u)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

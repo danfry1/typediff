@@ -62,9 +62,9 @@ function getDiscriminant(member: string): string | undefined {
   if (!member.startsWith('{')) return undefined
   // Extract only the top-level portion (depth 1) to avoid matching nested fields
   const topLevel = extractTopLevelContent(member)
-  const kindMatch = topLevel.match(/kind:\s*("[^"]+"|'[^']+')/)
+  const kindMatch = topLevel.match(/kind:\s*(?<value>"[^"]+"|'[^']+')/u)
   if (kindMatch) return `kind: ${kindMatch[1]}`
-  const typeMatch = topLevel.match(/type:\s*("[^"]+"|'[^']+')/)
+  const typeMatch = topLevel.match(/type:\s*(?<value>"[^"]+"|'[^']+')/u)
   if (typeMatch) return `type: ${typeMatch[1]}`
   return undefined
 }
@@ -200,10 +200,10 @@ function summarizeUnionMember(member: string): string {
 
   // For object types, try to extract a top-level discriminant (usually `kind` or `type`)
   const topLevel = extractTopLevelContent(member)
-  const kindMatch = topLevel.match(/kind:\s*("[^"]+"|'[^']+')/)
+  const kindMatch = topLevel.match(/kind:\s*(?<value>"[^"]+"|'[^']+')/u)
   if (kindMatch) return `{ kind: ${kindMatch[1]} }`
 
-  const typeMatch = topLevel.match(/type:\s*("[^"]+"|'[^']+')/)
+  const typeMatch = topLevel.match(/type:\s*(?<value>"[^"]+"|'[^']+')/u)
   if (typeMatch) return `{ type: ${typeMatch[1]} }`
 
   // Fallback: truncate at 40 chars

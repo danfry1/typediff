@@ -230,7 +230,7 @@ function synthesizeEnum(node: ApiNode): string {
   }
   const members = node.children.map((c) => {
     // If the signature is a string/number literal, use it as the initializer
-    if (c.signature.startsWith('"') || c.signature.startsWith("'") || /^-?\d+$/.test(c.signature) || /^0x[\da-fA-F]+$/i.test(c.signature)) {
+    if (c.signature.startsWith('"') || c.signature.startsWith("'") || /^-?\d+$/u.test(c.signature) || /^0x[\da-fA-F]+$/iu.test(c.signature)) {
       return `${c.name} = ${c.signature}`
     }
     return c.name

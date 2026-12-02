@@ -451,7 +451,7 @@ describe('error handling', () => {
 
   it('resolveLocal throws for a directory without package.json', () => {
     const dir = makeTempDir()
-    expect(() => resolveLocal(dir)).toThrow(/No package\.json found/)
+    expect(() => resolveLocal(dir)).toThrow(/No package\.json found/u)
   })
 })
 

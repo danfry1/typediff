@@ -25,7 +25,7 @@ export { createSnapshot, loadSnapshot } from './core/snapshot.js'
 export type { ApiSnapshot } from './core/snapshot.js'
 
 import type { Change, ChangeSet, TypediffOptions } from './core/types.js'
-import { extractApiTree, createSharedProgram, extractApiTreeFromProgram } from './core/extractor.js'
+import { createSharedProgram, extractApiTreeFromProgram } from './core/extractor.js'
 import { diffApiTrees } from './core/differ.js'
 import { classifyChange, deriveClaimedSemver, applyTagRefinement } from './core/classifier.js'
 import { resolveMultiEntry, type MultiEntryResult } from './resolver/local.js'

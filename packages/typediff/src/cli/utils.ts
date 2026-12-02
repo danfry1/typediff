@@ -21,6 +21,6 @@ export function isLocalPath(spec: string): boolean {
   if (spec === '.' || spec === '..') return true
   return spec.startsWith('./') || spec.startsWith('../') || spec.startsWith('/')
     || spec.startsWith('.\\') || spec.startsWith('..\\')
-    || /^[a-zA-Z]:[\\/]/.test(spec)  // Windows drive paths: C:\...
+    || /^[a-zA-Z]:[\\/]/u.test(spec)  // Windows drive paths: C:\...
     || spec.startsWith('\\\\')        // Windows UNC paths: \\server\share
 }

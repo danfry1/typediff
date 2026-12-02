@@ -333,9 +333,9 @@ function expandTypesVersionsWildcard(
 
 function inferDtsFromJs(jsPath: string): string | undefined {
   const dts = jsPath
-    .replace(/\.mjs$/, '.d.mts')
-    .replace(/\.cjs$/, '.d.cts')
-    .replace(/\.js$/, '.d.ts')
+    .replace(/\.mjs$/u, '.d.mts')
+    .replace(/\.cjs$/u, '.d.cts')
+    .replace(/\.js$/u, '.d.ts')
   return dts !== jsPath ? dts : undefined
 }
 

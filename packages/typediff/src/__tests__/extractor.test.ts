@@ -207,7 +207,7 @@ describe('extractApiTree', () => {
     // Same type (string) should produce same typeId
     expect(tree1.exports[0].typeId).toBe(tree2.exports[0].typeId)
     // Both should be non-empty hashes
-    expect(tree1.exports[0].typeId).toMatch(/^[a-f0-9]{64}$/)
+    expect(tree1.exports[0].typeId).toMatch(/^[a-f0-9]{64}$/u)
   })
 
   it('should produce different typeId for different types', () => {

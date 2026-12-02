@@ -464,11 +464,11 @@ function serializeCallSignatureAsArrow(
 }
 
 function needsQuoting(name: string): boolean {
-  return !/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(name)
+  return !/^[a-zA-Z_$][a-zA-Z0-9_$]*$/u.test(name)
 }
 
 function sanitize(name: string): string {
-  const base = name.replace(/[^a-zA-Z0-9_]/g, '_')
+  const base = name.replace(/[^a-zA-Z0-9_]/gu, '_')
   if (base !== name) {
     let hash = 0
     for (let i = 0; i < name.length; i++) {
