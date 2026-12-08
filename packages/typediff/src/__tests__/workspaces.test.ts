@@ -7,15 +7,19 @@ const FIXTURE_ROOT = resolve(import.meta.dirname, 'fixtures/workspace-root')
 describe('resolveWorkspaces', () => {
   it('discovers non-private workspace packages', () => {
     const workspaces = resolveWorkspaces(FIXTURE_ROOT)
-    const names = workspaces.map(w => w.name)
-    expect(names).toContain('@test/core')
-    expect(names).toContain('@test/utils')
+    {
+      const names = workspaces.map(w => w.name)
+      expect(names).toContain('@test/core')
+      expect(names).toContain('@test/utils')
+    }
   })
 
   it('filters out private packages', () => {
     const workspaces = resolveWorkspaces(FIXTURE_ROOT)
-    const names = workspaces.map(w => w.name)
-    expect(names).not.toContain('@test/private')
+    {
+      const names = workspaces.map(w => w.name)
+      expect(names).not.toContain('@test/private')
+    }
   })
 
   it('applies filter glob', () => {
@@ -41,10 +45,12 @@ describe('resolveWorkspaces with complex globs', () => {
 
   it('resolves complex workspace globs like libs/core-*', () => {
     const results = resolveWorkspaces(COMPLEX_ROOT)
-    const names = results.map(w => w.name)
-    expect(names).toContain('@test/core-utils')
-    expect(names).toContain('@test/core-types')
-    expect(names).not.toContain('@test/helper')
+    {
+      const names = results.map(w => w.name)
+      expect(names).toContain('@test/core-utils')
+      expect(names).toContain('@test/core-types')
+      expect(names).not.toContain('@test/helper')
+    }
   })
 })
 
@@ -53,17 +59,21 @@ describe('resolveWorkspaces with nested patterns', () => {
 
   it('discovers packages in nested directories with ** glob', () => {
     const results = resolveWorkspaces(NESTED_ROOT)
-    const names = results.map(w => w.name)
-    // packages/** should find all nested packages
-    expect(names).toContain('@nested/pkg-one')
-    expect(names).toContain('@nested/pkg-two')
-    expect(names).toContain('@nested/pkg-three')
+    {
+      const names = results.map(w => w.name)
+      // packages/** should find all nested packages
+      expect(names).toContain('@nested/pkg-one')
+      expect(names).toContain('@nested/pkg-two')
+      expect(names).toContain('@nested/pkg-three')
+    }
   })
 
   it('discovers packages in single-level glob (tools/*)', () => {
     const results = resolveWorkspaces(NESTED_ROOT)
-    const names = results.map(w => w.name)
-    expect(names).toContain('@nested/cli')
+    {
+      const names = results.map(w => w.name)
+      expect(names).toContain('@nested/cli')
+    }
   })
 
   it('finds all workspace packages across both patterns', () => {
@@ -73,11 +83,13 @@ describe('resolveWorkspaces with nested patterns', () => {
 
   it('filters nested workspaces', () => {
     const results = resolveWorkspaces(NESTED_ROOT, 'packages/group-a/*')
-    const names = results.map(w => w.name)
-    expect(names).toContain('@nested/pkg-one')
-    expect(names).toContain('@nested/pkg-two')
-    expect(names).not.toContain('@nested/pkg-three')
-    expect(names).not.toContain('@nested/cli')
+    {
+      const names = results.map(w => w.name)
+      expect(names).toContain('@nested/pkg-one')
+      expect(names).toContain('@nested/pkg-two')
+      expect(names).not.toContain('@nested/pkg-three')
+      expect(names).not.toContain('@nested/cli')
+    }
   })
 })
 

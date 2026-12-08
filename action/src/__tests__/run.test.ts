@@ -94,32 +94,33 @@ function setupDefaults() {
       },
     ],
   })
+  {
 
-  const mockListComments = vi.fn().mockResolvedValue({ data: [] })
+    const mockListComments = vi.fn().mockResolvedValue({ data: [] }),
+      mockOctokit = {
+        paginate: vi.fn(async (method: any, params: any) => {
+          const result = await method(params)
+          return result.data
+        }),
+        rest: {
+          pulls: {
+            listFiles: mockListFiles,
+          },
+          issues: {
+            listComments: mockListComments,
+            createComment: vi.fn().mockResolvedValue({}),
+            updateComment: vi.fn().mockResolvedValue({}),
+          },
+        },
+      }
 
-  const mockOctokit = {
-    paginate: vi.fn(async (method: any, params: any) => {
-      const result = await method(params)
-      return result.data
-    }),
-    rest: {
-      pulls: {
-        listFiles: mockListFiles,
-      },
-      issues: {
-        listComments: mockListComments,
-        createComment: vi.fn().mockResolvedValue({}),
-        updateComment: vi.fn().mockResolvedValue({}),
-      },
-    },
+    vi.mocked(github.getOctokit).mockReturnValue(mockOctokit as any)
+
+    // Default diff result — verified (actual matches claimed)
+    vi.mocked(diff).mockResolvedValue(makeChangeSet())
+
+    return mockOctokit
   }
-
-  vi.mocked(github.getOctokit).mockReturnValue(mockOctokit as any)
-
-  // Default diff result — verified (actual matches claimed)
-  vi.mocked(diff).mockResolvedValue(makeChangeSet())
-
-  return mockOctokit
 }
 
 // --- Tests ---

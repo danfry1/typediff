@@ -50,8 +50,8 @@ index abc1234..def5678 100644
 +      "version": "3.22.4",
        "resolved": "https://registry.npmjs.org/zod/-/zod-3.22.4.tgz",
        "integrity": "sha512-def456",
-`
-    const result = parseLockfileDiff(diff, 'npm')
+`,
+      result = parseLockfileDiff(diff, 'npm')
     expect(result).toEqual([
       { name: 'typescript', oldVersion: '5.3.3', newVersion: '5.4.2' },
       { name: 'zod', oldVersion: '3.22.0', newVersion: '3.22.4' },
@@ -71,8 +71,8 @@ diff --git a/package-lock.json b/package-lock.json
 -      "version": "20.10.0",
 +      "version": "20.11.5",
        "resolved": "https://registry.npmjs.org/@types/node/-/node-20.11.5.tgz",
-`
-    const result = parseLockfileDiff(diff, 'npm')
+`,
+      result = parseLockfileDiff(diff, 'npm')
     expect(result).toEqual([
       { name: '@tanstack/react-query', oldVersion: '5.17.0', newVersion: '5.18.1' },
       { name: '@types/node', oldVersion: '20.10.0', newVersion: '20.11.5' },
@@ -87,8 +87,8 @@ diff --git a/package-lock.json b/package-lock.json
 -      "version": "1.0.0",
 +      "version": "1.1.0",
        "resolved": "https://registry.npmjs.org/nested-dep/-/nested-dep-1.1.0.tgz",
-`
-    const result = parseLockfileDiff(diff, 'npm')
+`,
+      result = parseLockfileDiff(diff, 'npm')
     expect(result).toEqual([
       { name: 'nested-dep', oldVersion: '1.0.0', newVersion: '1.1.0' },
     ])
@@ -107,8 +107,8 @@ diff --git a/package-lock.json b/package-lock.json
 -      "version": "2.0.0",
 +      "version": "2.1.0",
        "resolved": "https://registry.npmjs.org/real-pkg/-/real-pkg-2.1.0.tgz",
-`
-    const result = parseLockfileDiff(diff, 'npm')
+`,
+      result = parseLockfileDiff(diff, 'npm')
     expect(result).toEqual([
       { name: 'real-pkg', oldVersion: '2.0.0', newVersion: '2.1.0' },
     ])
@@ -127,8 +127,8 @@ diff --git a/package-lock.json b/package-lock.json
 -      "version": "3.0.0",
 +      "version": "3.0.1",
        "resolved": "https://registry.npmjs.org/external-pkg/-/external-pkg-3.0.1.tgz",
-`
-    const result = parseLockfileDiff(diff, 'npm')
+`,
+      result = parseLockfileDiff(diff, 'npm')
     expect(result).toEqual([
       { name: 'external-pkg', oldVersion: '3.0.0', newVersion: '3.0.1' },
     ])
@@ -146,8 +146,8 @@ diff --git a/yarn.lock b/yarn.lock
 +  version "5.4.2"
 +  resolved "https://registry.yarnpkg.com/typescript/-/typescript-5.4.2.tgz"
 +  integrity sha512-def
-`
-    const result = parseLockfileDiff(diff, 'yarn')
+`,
+      result = parseLockfileDiff(diff, 'yarn')
     expect(result).toEqual([
       { name: 'typescript', oldVersion: '5.3.3', newVersion: '5.4.2' },
     ])
@@ -163,8 +163,8 @@ diff --git a/yarn.lock b/yarn.lock
 +"typescript@npm:^5.4.0":
 +  version: 5.4.2
 +  resolution: "typescript@npm:5.4.2"
-`
-    const result = parseLockfileDiff(diff, 'yarn')
+`,
+      result = parseLockfileDiff(diff, 'yarn')
     expect(result).toEqual([
       { name: 'typescript', oldVersion: '5.3.3', newVersion: '5.4.2' },
     ])
@@ -181,8 +181,8 @@ diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
 -  /zod@3.22.0:
 +  /zod@3.22.4:
      resolution: {integrity: sha512-def}
-`
-    const result = parseLockfileDiff(diff, 'pnpm')
+`,
+      result = parseLockfileDiff(diff, 'pnpm')
     expect(result).toEqual([
       { name: 'typescript', oldVersion: '5.3.3', newVersion: '5.4.2' },
       { name: 'zod', oldVersion: '3.22.0', newVersion: '3.22.4' },
@@ -200,8 +200,8 @@ diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
 -  zod@3.22.0:
 +  zod@3.22.4:
      resolution: {integrity: sha512-def}
-`
-    const result = parseLockfileDiff(diff, 'pnpm')
+`,
+      result = parseLockfileDiff(diff, 'pnpm')
     expect(result).toEqual([
       { name: 'typescript', oldVersion: '5.3.3', newVersion: '5.4.2' },
       { name: 'zod', oldVersion: '3.22.0', newVersion: '3.22.4' },
@@ -219,8 +219,8 @@ diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
 -  /zod@3.22.0:
 +  /zod@3.22.4:
      resolution: {integrity: sha512-def}
-`
-    const result = parseLockfileDiff(diff, 'pnpm')
+`,
+      result = parseLockfileDiff(diff, 'pnpm')
     expect(result).toEqual([
       { name: 'typescript', oldVersion: '5.3.3', newVersion: '5.4.2' },
       { name: 'zod', oldVersion: '3.22.0', newVersion: '3.22.4' },
@@ -236,8 +236,8 @@ diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
 @@ -200,3 +200,3 @@
 +  /pkg-b@2.0.0:
      resolution: {integrity: sha512-def}
-`
-    const result = parseLockfileDiff(diff, 'pnpm')
+`,
+      result = parseLockfileDiff(diff, 'pnpm')
     // pkg-a was removed and pkg-b was added — they should NOT be paired as a version change
     expect(result).toEqual([])
   })
@@ -253,8 +253,8 @@ diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
 -  /typescript@5.3.3:
 +  /typescript@5.4.2:
      resolution: {integrity: sha512-abc}
-`
-    const result = parseLockfileDiff(diff, 'pnpm')
+`,
+      result = parseLockfileDiff(diff, 'pnpm')
     // Workspace link package should be skipped, only real npm packages included
     expect(result).toEqual([
       { name: 'typescript', oldVersion: '5.3.3', newVersion: '5.4.2' },
@@ -270,8 +270,8 @@ diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
 @@ -60,3 +60,3 @@
 -  shared@workspace:*:
 +  shared@workspace:^1.0.0:
-`
-    const result = parseLockfileDiff(diff, 'pnpm')
+`,
+      result = parseLockfileDiff(diff, 'pnpm')
     expect(result).toEqual([])
   })
 
@@ -281,8 +281,8 @@ diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
 @@ -50,3 +50,3 @@
 -  @tanstack/react-query@5.17.0(react@18.2.0):
 +  @tanstack/react-query@5.18.1(react@18.2.0):
-`
-    const result = parseLockfileDiff(diff, 'pnpm')
+`,
+      result = parseLockfileDiff(diff, 'pnpm')
     expect(result).toEqual([
       { name: '@tanstack/react-query', oldVersion: '5.17.0', newVersion: '5.18.1' },
     ])
@@ -296,8 +296,8 @@ diff --git a/yarn.lock b/yarn.lock
 -  version "1.0.0"
 +"my-workspace-pkg@workspace:packages/my-pkg":
 +  version "1.0.1"
-`
-    const result = parseLockfileDiff(diff, 'yarn')
+`,
+      result = parseLockfileDiff(diff, 'yarn')
     expect(result).toEqual([])
   })
 
@@ -307,8 +307,8 @@ diff --git a/bun.lock b/bun.lock
 @@ -10,7 +10,7 @@
 -    "my-local-pkg": ["my-local-pkg@workspace:packages/my-pkg", "", {}],
 +    "my-local-pkg": ["my-local-pkg@workspace:packages/my-pkg", "", {}],
-`
-    const result = parseLockfileDiff(diff, 'bun')
+`,
+      result = parseLockfileDiff(diff, 'bun')
     expect(result).toEqual([])
   })
 
@@ -321,8 +321,8 @@ diff --git a/bun.lock b/bun.lock
 @@ -20,7 +20,7 @@
 -    "zod": ["zod@3.22.0", "", {}, "sha512-ghi"],
 +    "zod": ["zod@3.22.4", "", {}, "sha512-jkl"],
-`
-    const result = parseLockfileDiff(diff, 'bun')
+`,
+      result = parseLockfileDiff(diff, 'bun')
     expect(result).toEqual([
       { name: 'typescript', oldVersion: '5.3.3', newVersion: '5.4.2' },
       { name: 'zod', oldVersion: '3.22.0', newVersion: '3.22.4' },
@@ -335,8 +335,8 @@ diff --git a/bun.lock b/bun.lock
 @@ -10,7 +10,7 @@
 -    "@tanstack/react-query": ["@tanstack/react-query@5.17.0", "", {}, "sha512-abc"],
 +    "@tanstack/react-query": ["@tanstack/react-query@5.18.1", "", {}, "sha512-def"],
-`
-    const result = parseLockfileDiff(diff, 'bun')
+`,
+      result = parseLockfileDiff(diff, 'bun')
     expect(result).toEqual([
       { name: '@tanstack/react-query', oldVersion: '5.17.0', newVersion: '5.18.1' },
     ])

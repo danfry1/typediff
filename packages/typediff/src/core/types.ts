@@ -48,15 +48,14 @@ export type ChangeKind = 'added' | 'removed' | 'changed'
 
 export type SemverLevel = 'major' | 'minor' | 'patch'
 
-/** Numeric ordering for severity comparisons: higher number = more severe. */
-export const SEVERITY_ORDER: Record<SemverLevel, number> = {
-  patch: 0,
-  minor: 1,
-  major: 2,
-}
-
 /** Ordered from most to least severe — used by formatters for display grouping. */
-export const SEMVER_LEVELS: SemverLevel[] = ['major', 'minor', 'patch']
+export const SEMVER_LEVELS: SemverLevel[] = ['major', 'minor', 'patch'],
+  /** Numeric ordering for severity comparisons: higher number = more severe. */
+  SEVERITY_ORDER: Record<SemverLevel, number> = {
+    patch: 0,
+    minor: 1,
+    major: 2,
+  }
 
 export interface ChangeDetails {
   /** For union changes: members that were added */

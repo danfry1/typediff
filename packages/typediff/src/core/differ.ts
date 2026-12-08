@@ -17,15 +17,15 @@ function describeAdded(node: ApiNode): string {
 
 /** Generate a descriptive string for a changed export. */
 function describeChanged(oldNode: ApiNode, newNode: ApiNode): string {
-  const sig = newNode.signature ?? ''
-  const oldSig = oldNode.signature ?? ''
+  const oldSig = oldNode.signature ?? '',
+    sig = newNode.signature ?? ''
 
   // Union type changes
   if (sig.includes(' | ') || oldSig.includes(' | ')) {
-    const diff = computeUnionDiff(oldSig, sig)
-    const hasAdded = diff?.addedMembers && diff.addedMembers.length > 0
-    const hasRemoved = diff?.removedMembers && diff.removedMembers.length > 0
-    const hasChanged = diff?.changedMembers && diff.changedMembers.length > 0
+    const diff = computeUnionDiff(oldSig, sig),
+      hasAdded = diff?.addedMembers && diff.addedMembers.length > 0,
+      hasChanged = diff?.changedMembers && diff.changedMembers.length > 0,
+      hasRemoved = diff?.removedMembers && diff.removedMembers.length > 0
     if (oldNode.kind === 'type-alias' || newNode.kind === 'type-alias') {
       if (hasRemoved && !hasAdded && !hasChanged) {
         return `Union type narrowed — removed variants may cause type errors`
@@ -62,17 +62,21 @@ function getDiscriminant(member: string): string | undefined {
   if (!member.startsWith('{')) return undefined
   // Extract only the top-level portion (depth 1) to avoid matching nested fields
   const topLevel = extractTopLevelContent(member)
-  const kindMatch = topLevel.match(/kind:\s*(?<value>"[^"]+"|'[^']+')/u)
-  if (kindMatch) return `kind: ${kindMatch[1]}`
-  const typeMatch = topLevel.match(/type:\s*(?<value>"[^"]+"|'[^']+')/u)
-  if (typeMatch) return `type: ${typeMatch[1]}`
-  return undefined
+  {
+    const kindMatch = topLevel.match(/kind:\s*(?<value>"[^"]+"|'[^']+')/u)
+    if (kindMatch) return `kind: ${kindMatch[1]}`
+    {
+      const typeMatch = topLevel.match(/type:\s*(?<value>"[^"]+"|'[^']+')/u)
+      if (typeMatch) return `type: ${typeMatch[1]}`
+      return undefined
+    }
+  }
 }
 
 /** Extract only the top-level fields from an object type string (strips nested objects). */
 function extractTopLevelContent(member: string): string {
-  let result = ''
-  let depth = 0
+  let depth = 0,
+    result = ''
   for (let i = 0; i < member.length; i++) {
     const ch = member[i]
     if (ch === '"' || ch === "'" || ch === '`') {
@@ -104,47 +108,54 @@ function computeUnionDiff(oldSig: string, newSig: string): ChangeDetails | undef
   if (!oldSig.includes(' | ') && !newSig.includes(' | ')) return undefined
 
   const oldMembers = new Set(splitUnionMembers(oldSig))
-  const newMembers = new Set(splitUnionMembers(newSig))
+  {
+    const newMembers = new Set(splitUnionMembers(newSig))
+    {
 
-  const added = [...newMembers].filter(m => !oldMembers.has(m))
-  const removed = [...oldMembers].filter(m => !newMembers.has(m))
+      const added = [...newMembers].filter(m => !oldMembers.has(m)),
+        removed = [...oldMembers].filter(m => !newMembers.has(m))
 
-  if (added.length === 0 && removed.length === 0) return undefined
+      if (added.length === 0 && removed.length === 0) return undefined
+      {
 
-  // Detect members with the same discriminant in both added and removed —
-  // these are "changed" (e.g., { kind: "datetime" } with different fields)
-  const changed: string[] = []
-  const pureAdded: string[] = []
-  const pureRemoved: string[] = []
+        // Detect members with the same discriminant in both added and removed —
+        // these are "changed" (e.g., { kind: "datetime" } with different fields)
+        const changed: string[] = [],
+          pureAdded: string[] = [],
+          pureRemoved: string[] = [],
+          removedByDiscriminant = new Map<string, string>()
+        for (const m of removed) {
+          const disc = getDiscriminant(m)
+          if (disc) removedByDiscriminant.set(disc, m)
+        }
+        {
 
-  const removedByDiscriminant = new Map<string, string>()
-  for (const m of removed) {
-    const disc = getDiscriminant(m)
-    if (disc) removedByDiscriminant.set(disc, m)
-  }
+          const matchedDiscriminants = new Set<string>()
+          for (const m of added) {
+            const disc = getDiscriminant(m)
+            if (disc && removedByDiscriminant.has(disc)) {
+              changed.push(summarizeUnionMember(m))
+              matchedDiscriminants.add(disc)
+            } else {
+              pureAdded.push(summarizeUnionMember(m))
+            }
+          }
 
-  const matchedDiscriminants = new Set<string>()
-  for (const m of added) {
-    const disc = getDiscriminant(m)
-    if (disc && removedByDiscriminant.has(disc)) {
-      changed.push(summarizeUnionMember(m))
-      matchedDiscriminants.add(disc)
-    } else {
-      pureAdded.push(summarizeUnionMember(m))
+          for (const m of removed) {
+            const disc = getDiscriminant(m)
+            if (!disc || !matchedDiscriminants.has(disc)) {
+              pureRemoved.push(summarizeUnionMember(m))
+            }
+          }
+
+          return {
+            addedMembers: pureAdded.length > 0 ? pureAdded : undefined,
+            removedMembers: pureRemoved.length > 0 ? pureRemoved : undefined,
+            changedMembers: changed.length > 0 ? changed : undefined,
+          }
+        }
+      }
     }
-  }
-
-  for (const m of removed) {
-    const disc = getDiscriminant(m)
-    if (!disc || !matchedDiscriminants.has(disc)) {
-      pureRemoved.push(summarizeUnionMember(m))
-    }
-  }
-
-  return {
-    addedMembers: pureAdded.length > 0 ? pureAdded : undefined,
-    removedMembers: pureRemoved.length > 0 ? pureRemoved : undefined,
-    changedMembers: changed.length > 0 ? changed : undefined,
   }
 }
 
@@ -155,8 +166,8 @@ function computeUnionDiff(oldSig: string, newSig: string): ChangeDetails | undef
  */
 function splitUnionMembers(sig: string): string[] {
   const members: string[] = []
-  let depth = 0
-  let current = ''
+  let current = '',
+    depth = 0
 
   for (let i = 0; i < sig.length; i++) {
     const ch = sig[i]
@@ -183,10 +194,12 @@ function splitUnionMembers(sig: string): string[] {
       current += ch
     }
   }
+  {
 
-  const last = current.trim()
-  if (last) members.push(last)
-  return members
+    const last = current.trim()
+    if (last) members.push(last)
+    return members
+  }
 }
 
 /**
@@ -200,20 +213,24 @@ function summarizeUnionMember(member: string): string {
 
   // For object types, try to extract a top-level discriminant (usually `kind` or `type`)
   const topLevel = extractTopLevelContent(member)
-  const kindMatch = topLevel.match(/kind:\s*(?<value>"[^"]+"|'[^']+')/u)
-  if (kindMatch) return `{ kind: ${kindMatch[1]} }`
+  {
+    const kindMatch = topLevel.match(/kind:\s*(?<value>"[^"]+"|'[^']+')/u)
+    if (kindMatch) return `{ kind: ${kindMatch[1]} }`
+    {
 
-  const typeMatch = topLevel.match(/type:\s*(?<value>"[^"]+"|'[^']+')/u)
-  if (typeMatch) return `{ type: ${typeMatch[1]} }`
+      const typeMatch = topLevel.match(/type:\s*(?<value>"[^"]+"|'[^']+')/u)
+      if (typeMatch) return `{ type: ${typeMatch[1]} }`
 
-  // Fallback: truncate at 40 chars
-  if (member.length > 40) return member.slice(0, 37) + '...'
-  return member
+      // Fallback: truncate at 40 chars
+      if (member.length > 40) return member.slice(0, 37) + '...'
+      return member
+    }
+  }
 }
 
 function modifiersChanged(oldNode: ApiNode, newNode: ApiNode): boolean {
-  const a = oldNode.modifiers
-  const b = newNode.modifiers
+  const a = oldNode.modifiers,
+    b = newNode.modifiers
   return (
     a.optional !== b.optional ||
     a.readonly !== b.readonly ||
@@ -229,105 +246,109 @@ function diffNodeLists(oldNodes: ApiNode[], newNodes: ApiNode[], parentKind?: No
   for (const node of oldNodes) {
     oldMap.set(node.name, node)
   }
+  {
 
-  const newMap = new Map<string, ApiNode>()
-  for (const node of newNodes) {
-    newMap.set(node.name, node)
-  }
-
-  const changes: Change[] = []
-
-  // Removed nodes: in old but not in new
-  for (const [name, oldNode] of oldMap) {
-    if (!newMap.has(name)) {
-      changes.push({
-        kind: 'removed',
-        path: oldNode.path,
-        semver: 'major',
-        description: describeRemoved(oldNode),
-        oldSignature: oldNode.signature,
-        oldNode,
-        parentKind,
-      })
+    const newMap = new Map<string, ApiNode>()
+    for (const node of newNodes) {
+      newMap.set(node.name, node)
     }
-  }
+    {
 
-  // Added nodes: in new but not in old
-  for (const [name, newNode] of newMap) {
-    if (!oldMap.has(name)) {
-      changes.push({
-        kind: 'added',
-        path: newNode.path,
-        semver: 'minor',
-        description: describeAdded(newNode),
-        newSignature: newNode.signature,
-        newNode,
-        parentKind,
-      })
-    }
-  }
+      const changes: Change[] = []
 
-  // Matched nodes: same name in both
-  for (const [name, oldNode] of oldMap) {
-    const newNode = newMap.get(name)
-    if (!newNode) continue
-
-    // Fast path: identical typeId and identical modifiers means no change
-    if (oldNode.typeId === newNode.typeId && !modifiersChanged(oldNode, newNode)) continue
-
-    // Both have children: recurse into children
-    if (oldNode.children.length > 0 || newNode.children.length > 0) {
-      const childChanges = diffNodeLists(oldNode.children, newNode.children, oldNode.kind)
-      changes.push(...childChanges)
-
-      // Emit a parent-level change only for modifier changes (abstract, visibility, etc.)
-      // that child diffs cannot represent. Signature changes on container types (interfaces,
-      // classes) are fully explained by child-level property changes — emitting both would
-      // inflate actualSemver with a redundant major on the parent.
-      if (modifiersChanged(oldNode, newNode)) {
-        changes.push({
-          kind: 'changed',
-          path: oldNode.path,
-          semver: 'major',
-          description: describeChanged(oldNode, newNode),
-          oldSignature: oldNode.signature,
-          newSignature: newNode.signature,
-          oldNode,
-          newNode,
-          parentKind,
-        })
-      } else if (childChanges.length === 0 && oldNode.signature !== newNode.signature) {
-        // No child changes but signature differs — the parent's own type changed
-        // (e.g., type alias, generic constraint, extends clause with no child nodes)
-        changes.push({
-          kind: 'changed',
-          path: oldNode.path,
-          semver: 'major',
-          description: describeChanged(oldNode, newNode),
-          oldSignature: oldNode.signature,
-          newSignature: newNode.signature,
-          oldNode,
-          newNode,
-          parentKind,
-          details: computeUnionDiff(oldNode.signature, newNode.signature),
-        })
+      // Removed nodes: in old but not in new
+      for (const [name, oldNode] of oldMap) {
+        if (!newMap.has(name)) {
+          changes.push({
+            kind: 'removed',
+            path: oldNode.path,
+            semver: 'major',
+            description: describeRemoved(oldNode),
+            oldSignature: oldNode.signature,
+            oldNode,
+            parentKind,
+          })
+        }
       }
-    } else {
-      // Leaf nodes with different typeId: changed
-      changes.push({
-        kind: 'changed',
-        path: oldNode.path,
-        semver: 'major',
-        description: describeChanged(oldNode, newNode),
-        oldSignature: oldNode.signature,
-        newSignature: newNode.signature,
-        oldNode,
-        newNode,
-        parentKind,
-        details: computeUnionDiff(oldNode.signature, newNode.signature),
-      })
+
+      // Added nodes: in new but not in old
+      for (const [name, newNode] of newMap) {
+        if (!oldMap.has(name)) {
+          changes.push({
+            kind: 'added',
+            path: newNode.path,
+            semver: 'minor',
+            description: describeAdded(newNode),
+            newSignature: newNode.signature,
+            newNode,
+            parentKind,
+          })
+        }
+      }
+
+      // Matched nodes: same name in both
+      for (const [name, oldNode] of oldMap) {
+        const newNode = newMap.get(name)
+        if (!newNode) continue
+
+        // Fast path: identical typeId and identical modifiers means no change
+        if (oldNode.typeId === newNode.typeId && !modifiersChanged(oldNode, newNode)) continue
+
+        // Both have children: recurse into children
+        if (oldNode.children.length > 0 || newNode.children.length > 0) {
+          const childChanges = diffNodeLists(oldNode.children, newNode.children, oldNode.kind)
+          changes.push(...childChanges)
+
+          // Emit a parent-level change only for modifier changes (abstract, visibility, etc.)
+          // that child diffs cannot represent. Signature changes on container types (interfaces,
+          // classes) are fully explained by child-level property changes — emitting both would
+          // inflate actualSemver with a redundant major on the parent.
+          if (modifiersChanged(oldNode, newNode)) {
+            changes.push({
+              kind: 'changed',
+              path: oldNode.path,
+              semver: 'major',
+              description: describeChanged(oldNode, newNode),
+              oldSignature: oldNode.signature,
+              newSignature: newNode.signature,
+              oldNode,
+              newNode,
+              parentKind,
+            })
+          } else if (childChanges.length === 0 && oldNode.signature !== newNode.signature) {
+            // No child changes but signature differs — the parent's own type changed
+            // (e.g., type alias, generic constraint, extends clause with no child nodes)
+            changes.push({
+              kind: 'changed',
+              path: oldNode.path,
+              semver: 'major',
+              description: describeChanged(oldNode, newNode),
+              oldSignature: oldNode.signature,
+              newSignature: newNode.signature,
+              oldNode,
+              newNode,
+              parentKind,
+              details: computeUnionDiff(oldNode.signature, newNode.signature),
+            })
+          }
+        } else {
+          // Leaf nodes with different typeId: changed
+          changes.push({
+            kind: 'changed',
+            path: oldNode.path,
+            semver: 'major',
+            description: describeChanged(oldNode, newNode),
+            oldSignature: oldNode.signature,
+            newSignature: newNode.signature,
+            oldNode,
+            newNode,
+            parentKind,
+            details: computeUnionDiff(oldNode.signature, newNode.signature),
+          })
+        }
+      }
+
+      return changes
     }
   }
-
-  return changes
 }

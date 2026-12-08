@@ -54,62 +54,66 @@ export function parseLockfileDiff(diff: string, type: LockfileType): ChangedPack
  * Skips packages with "resolved": "file:..." or "resolved": "workspace:..."
  */
 function parseNpmDiff(diff: string): ChangedPackage[] {
-  const lines = diff.split('\n')
-  const results: ChangedPackage[] = []
+  const lines = diff.split('\n'),
+    results: ChangedPackage[] = []
 
-  let currentPkg: string | null = null
-  let oldVersion: string | null = null
-  let newVersion: string | null = null
-  let isWorkspace = false
+  let currentPkg: string | null = null,
+    isWorkspace = false,
+    newVersion: string | null = null,
+    oldVersion: string | null = null
+  {
 
-  // Pattern: "node_modules/pkg" or "node_modules/@scope/pkg"
-  // Also match nested entries like "node_modules/parent/node_modules/@scope/child"
-  // by capturing only the last node_modules segment.
-  const pkgHeaderRe = /^\s*"(?:node_modules\/.*\/)?node_modules\/(?<name>(?:@[^/]+\/)?[^/"]+)":\s*\{?\s*$/u
-  // Version lines: -"version": "X" or +"version": "X"
-  const oldVersionRe = /^-\s*"version":\s*"(?<version>[^"]+)"/u
-  const newVersionRe = /^\+\s*"version":\s*"(?<version>[^"]+)"/u
-  // Workspace resolved
-  const workspaceResolvedRe = /"resolved":\s*"(?<protocol>file:|workspace:)/u
+    const newVersionRe = /^\+\s*"version":\s*"(?<version>[^"]+)"/u,
+      // Version lines: -"version": "X" or +"version": "X"
+      oldVersionRe = /^-\s*"version":\s*"(?<version>[^"]+)"/u,
+      // Pattern: "node_modules/pkg" or "node_modules/@scope/pkg"
+      // Also match nested entries like "node_modules/parent/node_modules/@scope/child"
+      // by capturing only the last node_modules segment.
+      pkgHeaderRe = /^\s*"(?:node_modules\/.*\/)?node_modules\/(?<name>(?:@[^/]+\/)?[^/"]+)":\s*\{?\s*$/u,
+      // Workspace resolved
+      workspaceResolvedRe = /"resolved":\s*"(?<protocol>file:|workspace:)/u
 
-  for (const line of lines) {
-    // Check for a new package header (context line, not prefixed with +/-)
-    const headerMatch = line.match(pkgHeaderRe)
-    if (headerMatch) {
-      // Flush previous package if complete
-      flushPackage()
-      currentPkg = headerMatch[1]
-      oldVersion = null
-      newVersion = null
-      isWorkspace = false
-      continue
+    for (const line of lines) {
+      // Check for a new package header (context line, not prefixed with +/-)
+      const headerMatch = line.match(pkgHeaderRe)
+      if (headerMatch) {
+        // Flush previous package if complete
+        flushPackage()
+        currentPkg = headerMatch[1]
+        oldVersion = null
+        newVersion = null
+        isWorkspace = false
+        continue
+      }
+
+      if (currentPkg !== null) {
+        const oldMatch = line.match(oldVersionRe)
+        if (oldMatch) {
+          oldVersion = oldMatch[1]
+          continue
+        }
+        {
+
+          const newMatch = line.match(newVersionRe)
+          if (newMatch) {
+            newVersion = newMatch[1]
+            continue
+          }
+
+          if (workspaceResolvedRe.test(line)) {
+            isWorkspace = true
+            continue
+          }
+        }
+      }
     }
 
-    if (currentPkg !== null) {
-      const oldMatch = line.match(oldVersionRe)
-      if (oldMatch) {
-        oldVersion = oldMatch[1]
-        continue
-      }
+    // Flush last package
+    flushPackage()
 
-      const newMatch = line.match(newVersionRe)
-      if (newMatch) {
-        newVersion = newMatch[1]
-        continue
-      }
-
-      if (workspaceResolvedRe.test(line)) {
-        isWorkspace = true
-        continue
-      }
-    }
+    return results
   }
-
-  // Flush last package
-  flushPackage()
-
-  return results
-
+  
   function flushPackage() {
     if (currentPkg && oldVersion && newVersion && !isWorkspace) {
       results.push({ name: currentPkg, oldVersion, newVersion })
@@ -131,64 +135,72 @@ function parseNpmDiff(diff: string): ChangedPackage[] {
  * Or the context line before version changes.
  */
 function parseYarnDiff(diff: string): ChangedPackage[] {
-  const lines = diff.split('\n')
-  const results: ChangedPackage[] = []
+  const lines = diff.split('\n'),
+    results: ChangedPackage[] = []
 
   // We pair removed blocks with added blocks.
   // A removed block starts with -pkgname@... and has -  version "X"
   // An added block starts with +pkgname@... and has +  version "Y"
-  let removedPkg: string | null = null
-  let removedVersion: string | null = null
-  let addedPkg: string | null = null
-  let addedVersion: string | null = null
+  let addedPkg: string | null = null,
+    addedVersion: string | null = null,
+    removedPkg: string | null = null,
+    removedVersion: string | null = null
+  {
 
-  // Package header: -name@version: or +name@version:
-  // Yarn Classic: -pkg@^1.0.0:  |  Yarn Berry: -"pkg@npm:^1.0.0":
-  const removedPkgRe = /^-"?(?<name>(?:@[^@"]+\/)?[^@"\s]+)@.+:\s*$/u
-  const addedPkgRe = /^\+"?(?<name>(?:@[^@"]+\/)?[^@"\s]+)@.+:\s*$/u
-  // Classic: -  version "1.0.0"  |  Berry: -  version: 1.0.0 or -  version: "1.0.0"
-  const removedVersionRe = /^-\s+version:?\s+"?(?<version>[^"\s]+)"?\s*$/u
-  const addedVersionRe = /^\+\s+version:?\s+"?(?<version>[^"\s]+)"?\s*$/u
+    const addedPkgRe = /^\+"?(?<name>(?:@[^@"]+\/)?[^@"\s]+)@.+:\s*$/u,
+      addedVersionRe = /^\+\s+version:?\s+"?(?<version>[^"\s]+)"?\s*$/u,
+      // Package header: -name@version: or +name@version:
+      // Yarn Classic: -pkg@^1.0.0:  |  Yarn Berry: -"pkg@npm:^1.0.0":
+      removedPkgRe = /^-"?(?<name>(?:@[^@"]+\/)?[^@"\s]+)@.+:\s*$/u,
+      // Classic: -  version "1.0.0"  |  Berry: -  version: 1.0.0 or -  version: "1.0.0"
+      removedVersionRe = /^-\s+version:?\s+"?(?<version>[^"\s]+)"?\s*$/u
 
-  for (const line of lines) {
-    const rmPkgMatch = line.match(removedPkgRe)
-    if (rmPkgMatch) {
-      // Skip workspace entries (e.g., "pkg@workspace:packages/my-pkg")
-      if (line.includes('@workspace:')) { removedPkg = null; continue }
-      removedPkg = rmPkgMatch[1]
-      continue
-    }
-
-    const addPkgMatch = line.match(addedPkgRe)
-    if (addPkgMatch) {
-      if (line.includes('@workspace:')) { addedPkg = null; continue }
-      addedPkg = addPkgMatch[1]
-      continue
-    }
-
-    const rmVerMatch = line.match(removedVersionRe)
-    if (rmVerMatch) {
-      removedVersion = rmVerMatch[1]
-      continue
-    }
-
-    const addVerMatch = line.match(addedVersionRe)
-    if (addVerMatch) {
-      addedVersion = addVerMatch[1]
-
-      // When we have both removed and added, flush
-      if (removedPkg && addedPkg && removedVersion && addedVersion && removedPkg === addedPkg) {
-        results.push({ name: addedPkg, oldVersion: removedVersion, newVersion: addedVersion })
-        removedPkg = null
-        removedVersion = null
-        addedPkg = null
-        addedVersion = null
+    for (const line of lines) {
+      const rmPkgMatch = line.match(removedPkgRe)
+      if (rmPkgMatch) {
+        // Skip workspace entries (e.g., "pkg@workspace:packages/my-pkg")
+        if (line.includes('@workspace:')) { removedPkg = null; continue }
+        removedPkg = rmPkgMatch[1]
+        continue
       }
-      continue
-    }
-  }
+      {
 
-  return results
+        const addPkgMatch = line.match(addedPkgRe)
+        if (addPkgMatch) {
+          if (line.includes('@workspace:')) { addedPkg = null; continue }
+          addedPkg = addPkgMatch[1]
+          continue
+        }
+        {
+
+          const rmVerMatch = line.match(removedVersionRe)
+          if (rmVerMatch) {
+            removedVersion = rmVerMatch[1]
+            continue
+          }
+          {
+
+            const addVerMatch = line.match(addedVersionRe)
+            if (addVerMatch) {
+              addedVersion = addVerMatch[1]
+
+              // When we have both removed and added, flush
+              if (removedPkg && addedPkg && removedVersion && addedVersion && removedPkg === addedPkg) {
+                results.push({ name: addedPkg, oldVersion: removedVersion, newVersion: addedVersion })
+                removedPkg = null
+                removedVersion = null
+                addedPkg = null
+                addedVersion = null
+              }
+              continue
+            }
+          }
+        }
+      }
+    }
+
+    return results
+  }
 }
 
 /**
@@ -199,15 +211,14 @@ function parseYarnDiff(diff: string): ChangedPackage[] {
  *   +  /pkg-name@new-version:
  */
 function parsePnpmDiff(diff: string): ChangedPackage[] {
-  const lines = diff.split('\n')
-  const results: ChangedPackage[] = []
+  const addedRe = /^\+\s*\/?(?<name>(?:@[^@]+\/)?[^@]+)@(?<version>[^:]+):\s*$/u,
+    lines = diff.split('\n'),
+    // Pattern: -  /pkg@version: or +  /pkg@version:
+    removedRe = /^-\s*\/?(?<name>(?:@[^@]+\/)?[^@]+)@(?<version>[^:]+):\s*$/u,
+    results: ChangedPackage[] = []
 
-  // Pattern: -  /pkg@version: or +  /pkg@version:
-  const removedRe = /^-\s*\/?(?<name>(?:@[^@]+\/)?[^@]+)@(?<version>[^:]+):\s*$/u
-  const addedRe = /^\+\s*\/?(?<name>(?:@[^@]+\/)?[^@]+)@(?<version>[^:]+):\s*$/u
-
-  let removedPkg: string | null = null
-  let removedVersion: string | null = null
+  let removedPkg: string | null = null,
+    removedVersion: string | null = null
 
   for (const line of lines) {
     const rmMatch = line.match(removedRe)
@@ -222,30 +233,32 @@ function parsePnpmDiff(diff: string): ChangedPackage[] {
       removedVersion = ver
       continue
     }
+    {
 
-    const addMatch = line.match(addedRe)
-    if (addMatch && removedPkg === addMatch[1] && removedVersion) {
-      // Strip pnpm peer-dep suffix: 5.17.0(react@18.2.0) → 5.17.0
-      const newVer = addMatch[2].replace(/\(.*\)$/u, '')
-      if (newVer.startsWith('link:') || newVer.startsWith('file:') || newVer.startsWith('workspace:')) {
+      const addMatch = line.match(addedRe)
+      if (addMatch && removedPkg === addMatch[1] && removedVersion) {
+        // Strip pnpm peer-dep suffix: 5.17.0(react@18.2.0) → 5.17.0
+        const newVer = addMatch[2].replace(/\(.*\)$/u, '')
+        if (newVer.startsWith('link:') || newVer.startsWith('file:') || newVer.startsWith('workspace:')) {
+          removedPkg = null
+          removedVersion = null
+          continue
+        }
+        results.push({
+          name: addMatch[1],
+          oldVersion: removedVersion,
+          newVersion: newVer,
+        })
         removedPkg = null
         removedVersion = null
         continue
       }
-      results.push({
-        name: addMatch[1],
-        oldVersion: removedVersion,
-        newVersion: newVer,
-      })
-      removedPkg = null
-      removedVersion = null
-      continue
-    }
 
-    // Reset on context lines (not +/- diff lines, not @@ hunk headers)
-    if (!line.startsWith('+') && !line.startsWith('-')) {
-      removedPkg = null
-      removedVersion = null
+      // Reset on context lines (not +/- diff lines, not @@ hunk headers)
+      if (!line.startsWith('+') && !line.startsWith('-')) {
+        removedPkg = null
+        removedVersion = null
+      }
     }
   }
 
@@ -263,14 +276,13 @@ function parsePnpmDiff(diff: string): ChangedPackage[] {
  *   +    "zod": ["zod@3.23.0", ...],
  */
 function parseBunDiff(diff: string): ChangedPackage[] {
-  const lines = diff.split('\n')
-  const results: ChangedPackage[] = []
-
   // Pattern: "pkg-name": ["pkg-name@version", ...
-  const entryRe = /^\s*"(?<name>(?:@[^"]+\/)?[^"]+)":\s*\["(?:(?:@[^"]+\/)?[^"]+)@(?<version>[^"]+)"/u
+  const entryRe = /^\s*"(?<name>(?:@[^"]+\/)?[^"]+)":\s*\["(?:(?:@[^"]+\/)?[^"]+)@(?<version>[^"]+)"/u,
+    lines = diff.split('\n'),
+    results: ChangedPackage[] = []
 
-  let removedPkg: string | null = null
-  let removedVersion: string | null = null
+  let removedPkg: string | null = null,
+    removedVersion: string | null = null
 
   for (const line of lines) {
     if (line.startsWith('-')) {

@@ -92,13 +92,17 @@ describe('integration tests', () => {
         join(fixturesDir, 'multi-entry-npm/old'),
         join(fixturesDir, 'multi-entry-npm/new'),
       )
-      const helperRemoved = result.changes.find(c => c.path.includes('helper') && c.kind === 'removed')
-      expect(helperRemoved).toBeDefined()
-      expect(helperRemoved!.entryPoint).toBe('./utils')
+      {
+        const helperRemoved = result.changes.find(c => c.path.includes('helper') && c.kind === 'removed')
+        expect(helperRemoved).toBeDefined()
+        expect(helperRemoved!.entryPoint).toBe('./utils')
+        {
 
-      const newHelperAdded = result.changes.find(c => c.path.includes('newHelper') && c.kind === 'added')
-      expect(newHelperAdded).toBeDefined()
-      expect(newHelperAdded!.entryPoint).toBe('./utils')
+          const newHelperAdded = result.changes.find(c => c.path.includes('newHelper') && c.kind === 'added')
+          expect(newHelperAdded).toBeDefined()
+          expect(newHelperAdded!.entryPoint).toBe('./utils')
+        }
+      }
     })
 
     it('does not set entryPoint for main entry', async () => {
@@ -106,10 +110,12 @@ describe('integration tests', () => {
         join(fixturesDir, 'multi-entry-npm/old'),
         join(fixturesDir, 'multi-entry-npm/new'),
       )
-      // Main entry "." changes should not have entryPoint set
-      const mainChanges = result.changes.filter(c => !c.path.includes('./'))
-      for (const change of mainChanges) {
-        expect(change.entryPoint).toBeUndefined()
+      {
+        // Main entry "." changes should not have entryPoint set
+        const mainChanges = result.changes.filter(c => !c.path.includes('./'))
+        for (const change of mainChanges) {
+          expect(change.entryPoint).toBeUndefined()
+        }
       }
     })
   })
@@ -133,20 +139,22 @@ describe('integration tests', () => {
       // We verify it indirectly by testing diffLocal with multi-entry fixtures
       // (already covered above) since both use the same pattern.
       // Direct npm multi-entry testing is covered by real-packages.test.ts
-
+      
       // Verify diffLocal correctly handles multi-entry with entryPoint field
       const result = await diffLocal(
         resolve(import.meta.dirname, 'fixtures/multi-entry-npm/old'),
         resolve(import.meta.dirname, 'fixtures/multi-entry-npm/new'),
-      )
-      // Verify entryPoint is set on non-main changes
-      const utilsChanges = result.changes.filter(c => c.entryPoint === './utils')
+      ),
+        // Verify entryPoint is set on non-main changes
+        utilsChanges = result.changes.filter(c => c.entryPoint === './utils')
       expect(utilsChanges.length).toBeGreaterThan(0)
+      {
 
-      // Verify main entry changes have no entryPoint
-      const mainChanges = result.changes.filter(c => !c.entryPoint)
-      // main entry should have no changes (index.d.ts is identical)
-      expect(mainChanges).toHaveLength(0)
+        // Verify main entry changes have no entryPoint
+        const mainChanges = result.changes.filter(c => !c.entryPoint)
+        // main entry should have no changes (index.d.ts is identical)
+        expect(mainChanges).toHaveLength(0)
+      }
     })
   })
 

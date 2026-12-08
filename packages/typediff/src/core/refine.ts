@@ -35,23 +35,25 @@ export function refineWithCompatibility(
     if (change.kind !== 'changed') continue
 
     const topLevelName = change.path.split('.')[0]
-    const result = compat.get(topLevelName)
-    if (!result) continue
+    {
+      const result = compat.get(topLevelName)
+      if (!result) continue
 
-    if (result.newAssignableToOld && result.oldAssignableToNew) {
-      change.semver = 'patch'
-      change.reason = undefined
-      change.description = `Type representation changed but remains structurally equivalent`
-    } else if (result.newAssignableToOld) {
-      // One-way assignability: new can be used where old was expected.
-      // This is only safe to downgrade for output-position types (consumers only read them).
-      // For invariant/input types, consumers may also produce values of this type,
-      // so narrowing is breaking.
-      const position = change.newNode?.position ?? change.oldNode?.position
-      if (position === 'output' && SEVERITY_ORDER[change.semver] > SEVERITY_ORDER['minor']) {
-        change.semver = 'minor'
+      if (result.newAssignableToOld && result.oldAssignableToNew) {
+        change.semver = 'patch'
         change.reason = undefined
-        change.description = `Backwards-compatible change in ${change.path}`
+        change.description = `Type representation changed but remains structurally equivalent`
+      } else if (result.newAssignableToOld) {
+        // One-way assignability: new can be used where old was expected.
+        // This is only safe to downgrade for output-position types (consumers only read them).
+        // For invariant/input types, consumers may also produce values of this type,
+        // so narrowing is breaking.
+        const position = change.newNode?.position ?? change.oldNode?.position
+        if (position === 'output' && SEVERITY_ORDER[change.semver] > SEVERITY_ORDER['minor']) {
+          change.semver = 'minor'
+          change.reason = undefined
+          change.description = `Backwards-compatible change in ${change.path}`
+        }
       }
     }
   }
@@ -75,8 +77,8 @@ export function applyFilters(changes: Change[], options?: TypediffOptions): Chan
   if (!options?.includeInternals) {
     filtered = filtered.filter((c) => {
       // Strip entry-point prefix (e.g. "./utils:ExportName" → "ExportName")
-      const pathWithoutEntry = c.path.includes(':') ? c.path.split(':').slice(1).join(':') : c.path
-      const segments = pathWithoutEntry.split('.')
+      const pathWithoutEntry = c.path.includes(':') ? c.path.split(':').slice(1).join(':') : c.path,
+        segments = pathWithoutEntry.split('.')
       return !segments.some((s) => s.startsWith('_'))
     })
   }

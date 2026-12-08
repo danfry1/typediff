@@ -1,2 +1,2 @@
-export declare const a: string;
-export declare const b: number;
+export declare const a: string,
+  b: number;
