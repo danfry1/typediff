@@ -21,7 +21,7 @@ afterEach(() => {
 describe('getPreviousVersion (network)', () => {
   it('finds the previous version of a package', async () => {
     const prev = await getPreviousVersion('zod', '3.23.0')
-    expect(prev).toMatch(/^3\.22/)
+    expect(prev).toMatch(/^3\.22/u)
   }, 15_000)
 
   it('returns null for the first version', async () => {
@@ -37,11 +37,11 @@ describe('getPreviousVersion (network)', () => {
 
 describe('resolveLocalAuto (network)', () => {
   it('finds package.json walking up from types directory', async () => {
-    const fixturePath = resolvePath(__dirname, 'fixtures/export-added/new')
-    const result = await resolveLocalAuto(fixturePath)
+    const fixturePath = resolvePath(__dirname, 'fixtures/export-added/new'),
+      result = await resolveLocalAuto(fixturePath)
     expect(result.packageName).toBe('test')
     expect(result.newVersion).toBe('1.1.0')
-    expect(result.oldVersion).toMatch(/^\d+\.\d+\.\d+/)
+    expect(result.oldVersion).toMatch(/^\d+\.\d+\.\d+/u)
   })
 })
 
@@ -63,6 +63,6 @@ describe('resolveNpm error handling (network)', () => {
   it('throws a clear error for a non-existent package', async () => {
     await expect(
       resolveNpm('this-package-surely-does-not-exist-on-npm-12345', '0.0.0'),
-    ).rejects.toThrow(/not found on npm.*Check the package name and version/)
+    ).rejects.toThrow(/not found on npm.*Check the package name and version/u)
   })
 })

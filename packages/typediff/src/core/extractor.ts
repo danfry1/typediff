@@ -26,21 +26,21 @@ const TS_COMPILER_OPTIONS: ts.CompilerOptions = {
  * Without this fallback, TypeScript resolves those imports as `any`.
  */
 export function createResolvedHost(compilerOptions?: ts.CompilerOptions): ts.CompilerHost {
-  const host = ts.createCompilerHost(compilerOptions ?? TS_COMPILER_OPTIONS)
-  const origFileExists = host.fileExists.bind(host)
-  const origGetSourceFile = host.getSourceFile.bind(host)
+  const host = ts.createCompilerHost(compilerOptions ?? TS_COMPILER_OPTIONS),
+    origFileExists = host.fileExists.bind(host),
+    origGetSourceFile = host.getSourceFile.bind(host)
 
   host.fileExists = (fileName: string) => {
     if (origFileExists(fileName)) return true
     if (fileName.endsWith('.mjs')) {
-      return existsSync(fileName.replace(/\.mjs$/, '.d.mts'))
+      return existsSync(fileName.replace(/\.mjs$/u, '.d.mts'))
     }
     return false
   }
 
   host.getSourceFile = (fileName: string, languageVersionOrOptions: ts.ScriptTarget | ts.CreateSourceFileOptions, onError?: (message: string) => void) => {
     if (fileName.endsWith('.mjs') && !existsSync(fileName)) {
-      const dts = fileName.replace(/\.mjs$/, '.d.mts')
+      const dts = fileName.replace(/\.mjs$/u, '.d.mts')
       if (existsSync(dts)) {
         const content = readFileSync(dts, 'utf-8')
         return ts.createSourceFile(fileName, content, languageVersionOrOptions, true)
@@ -77,8 +77,10 @@ export function extractApiTreeFromProgram(
 
 export function extractApiTree(filePath: string, options: ExtractOptions): ApiTree {
   const program = ts.createProgram([filePath], TS_COMPILER_OPTIONS, createResolvedHost())
-  const checker = program.getTypeChecker()
-  return extractWithChecker(checker, program, filePath, options)
+  {
+    const checker = program.getTypeChecker()
+    return extractWithChecker(checker, program, filePath, options)
+  }
 }
 
 function extractWithChecker(
@@ -92,98 +94,105 @@ function extractWithChecker(
   if (!sourceFile) {
     throw new Error(`Could not find source file: ${filePath}`)
   }
+  {
 
-  const moduleSymbol = checker.getSymbolAtLocation(sourceFile)
-  if (!moduleSymbol) {
-    options.onWarn?.(`No module symbol found for ${filePath} — file may have no exports`)
-    return {
-      packageName: options.packageName,
-      version: options.version,
-      entryPoint: options.entryPoint,
-      exports: [],
+    const moduleSymbol = checker.getSymbolAtLocation(sourceFile)
+    if (!moduleSymbol) {
+      options.onWarn?.(`No module symbol found for ${filePath} — file may have no exports`)
+      return {
+        packageName: options.packageName,
+        version: options.version,
+        entryPoint: options.entryPoint,
+        exports: [],
+      }
     }
-  }
+    {
 
-  const exportSymbols = checker.getExportsOfModule(moduleSymbol)
+      const exportSymbols = checker.getExportsOfModule(moduleSymbol)
 
-  // Handle `export = x` — getExportsOfModule returns nothing for this pattern.
-  // The module's value is stored under the internal 'export=' key.
-  if (exportSymbols.length === 0) {
-    const exportEqualsSym = (moduleSymbol.exports as ReadonlyMap<ts.__String, ts.Symbol> | undefined)?.get('export=' as unknown as ts.__String)
-    if (exportEqualsSym) {
-      const node = buildApiNode(exportEqualsSym, '', checker)
-      if (node) {
-        // Rename to 'default' for consistency with ESM default export handling
-        node.name = 'default'
-        node.path = 'default'
-        return {
-          packageName: options.packageName,
-          version: options.version,
-          entryPoint: options.entryPoint,
-          exports: [node],
+      // Handle `export = x` — getExportsOfModule returns nothing for this pattern.
+      // The module's value is stored under the internal 'export=' key.
+      if (exportSymbols.length === 0) {
+        const exportEqualsSym = (moduleSymbol.exports as ReadonlyMap<ts.__String, ts.Symbol> | undefined)?.get('export=' as unknown as ts.__String)
+        if (exportEqualsSym) {
+          const node = buildApiNode(exportEqualsSym, '', checker)
+          if (node) {
+            // Rename to 'default' for consistency with ESM default export handling
+            node.name = 'default'
+            node.path = 'default'
+            return {
+              packageName: options.packageName,
+              version: options.version,
+              entryPoint: options.entryPoint,
+              exports: [node],
+            }
+          }
+        }
+      }
+      {
+
+        // Filter to only explicitly exported symbols. getExportsOfModule() also returns
+        // types that appear in export signatures but are not themselves exported
+        // (e.g. `interface Internal {}; export function foo(x: Internal): void`).
+        // Including those produces false positives when they change.
+        const explicitExports = exportSymbols.filter((sym) => {
+          // export default / export = — always an intentional public export
+          if (sym.getName() === 'default') return true
+          const decls = sym.getDeclarations()
+          if (!decls || decls.length === 0) return false
+          return decls.some((d) => {
+            // Check the declaration and ancestor statements for an export modifier.
+            // VariableDeclaration → VariableDeclarationList → VariableStatement (has export keyword)
+            for (const node of [d, d.parent, d.parent?.parent]) {
+              if (node && ts.canHaveModifiers(node) && node.modifiers?.some(
+                (m) => m.kind === ts.SyntaxKind.ExportKeyword,
+              )) return true
+            }
+            // Named export: `export { Foo }` or `export { Foo } from './source'`
+            if (ts.isExportSpecifier(d)) return true
+            // Default export: `export default ...`
+            if (ts.isExportAssignment(d)) return true
+            // `export = ...`
+            if (d.parent && ts.isExportAssignment(d.parent)) return true
+            return false
+          })
+        }),
+          exports: ApiNode[] = [],
+          skippedNames: string[] = []
+
+        for (const sym of explicitExports) {
+          const node = buildApiNode(sym, '', checker)
+          if (node) {
+            exports.push(node)
+          } else {
+            skippedNames.push(sym.getName())
+          }
+        }
+
+        if (skippedNames.length > 0) {
+          options.onWarn?.(
+            `Skipped ${skippedNames.length} export(s) in ${filePath}: ${skippedNames.join(', ')} — these will not appear in the diff`,
+          )
+        }
+        {
+
+          const ANY_THRESHOLD = 0.3,
+            anyCount = exports.filter((e) => e.signature === 'any').length
+          if (anyCount > 0 && anyCount >= exports.length * ANY_THRESHOLD) {
+            options.onWarn?.(
+              `${anyCount} of ${exports.length} exports resolved to 'any' — type declarations may use an unsupported module format (e.g., bundler-generated .mjs imports without matching .d.mts files)`,
+            )
+          }
+
+          return {
+            packageName: options.packageName,
+            version: options.version,
+            entryPoint: options.entryPoint,
+            exports,
+          }
         }
       }
     }
-  }
-
-  // Filter to only explicitly exported symbols. getExportsOfModule() also returns
-  // types that appear in export signatures but are not themselves exported
-  // (e.g. `interface Internal {}; export function foo(x: Internal): void`).
-  // Including those produces false positives when they change.
-  const explicitExports = exportSymbols.filter((sym) => {
-    // export default / export = — always an intentional public export
-    if (sym.getName() === 'default') return true
-    const decls = sym.getDeclarations()
-    if (!decls || decls.length === 0) return false
-    return decls.some((d) => {
-      // Check the declaration and ancestor statements for an export modifier.
-      // VariableDeclaration → VariableDeclarationList → VariableStatement (has export keyword)
-      for (const node of [d, d.parent, d.parent?.parent]) {
-        if (node && ts.canHaveModifiers(node) && node.modifiers?.some(
-          (m) => m.kind === ts.SyntaxKind.ExportKeyword,
-        )) return true
-      }
-      // Named export: `export { Foo }` or `export { Foo } from './source'`
-      if (ts.isExportSpecifier(d)) return true
-      // Default export: `export default ...`
-      if (ts.isExportAssignment(d)) return true
-      // `export = ...`
-      if (d.parent && ts.isExportAssignment(d.parent)) return true
-      return false
-    })
-  })
-
-  const exports: ApiNode[] = []
-  const skippedNames: string[] = []
-
-  for (const sym of explicitExports) {
-    const node = buildApiNode(sym, '', checker)
-    if (node) {
-      exports.push(node)
-    } else {
-      skippedNames.push(sym.getName())
-    }
-  }
-
-  if (skippedNames.length > 0) {
-    options.onWarn?.(
-      `Skipped ${skippedNames.length} export(s) in ${filePath}: ${skippedNames.join(', ')} — these will not appear in the diff`,
-    )
-  }
-
-  const anyCount = exports.filter((e) => e.signature === 'any').length
-  const ANY_THRESHOLD = 0.3
-  if (anyCount > 0 && anyCount >= exports.length * ANY_THRESHOLD) {
-    options.onWarn?.(
-      `${anyCount} of ${exports.length} exports resolved to 'any' — type declarations may use an unsupported module format (e.g., bundler-generated .mjs imports without matching .d.mts files)`,
-    )
-  }
-
-  return {
-    packageName: options.packageName,
-    version: options.version,
-    entryPoint: options.entryPoint,
-    exports,
   }
 }
 
@@ -194,7 +203,7 @@ function extractWithChecker(
  * false-positive "removed + added" diffs when comparing two extractions.
  */
 function normalizeSymbolName(name: string): string {
-  const match = name.match(/^__@(\w+)@\d+$/)
+  const match = name.match(/^__@(?<symbol>\w+)@\d+$/u)
   if (match) {
     return `[Symbol.${match[1]}]`
   }
@@ -207,55 +216,83 @@ function buildApiNode(
   checker: ts.TypeChecker,
 ): ApiNode | null {
   const name = normalizeSymbolName(symbol.getName())
-  const path = parentPath ? `${parentPath}.${name}` : name
-  const declarations = symbol.getDeclarations()
+  {
+    const path = parentPath ? `${parentPath}.${name}` : name
+    {
+      const declarations = symbol.getDeclarations()
 
-  if (!declarations || declarations.length === 0) {
-    return null
-  }
+      if (!declarations || declarations.length === 0) {
+        return null
+      }
+      {
 
-  const decl = declarations[0]
-  // Resolve through aliases (e.g., re-exports) to get the true declaration kind.
-  // Without this, re-exported type aliases appear as 'const' and get signature 'any'.
-  const resolvedSymbol = (symbol.flags & ts.SymbolFlags.Alias)
-    ? checker.getAliasedSymbol(symbol)
-    : symbol
-  const resolvedDecl = resolvedSymbol.getDeclarations()?.[0]
-  const kind = resolvedDecl
-    ? determineKind(resolvedSymbol, resolvedDecl)
-    : determineKind(symbol, decl)
-  const type = checker.getTypeOfSymbolAtLocation(symbol, decl)
-  const signature = getSignature(checker, type, resolvedSymbol, resolvedDecl ?? decl, kind)
-  const effectiveDecl = resolvedDecl ?? decl
-  const position = determinePosition(kind, effectiveDecl)
-  const modifiers = extractModifiers(effectiveDecl, resolvedSymbol)
-  const children = buildChildren(resolvedSymbol, effectiveDecl, path, checker, kind, type)
+        const decl = declarations[0]
+        {
+          // Resolve through aliases (e.g., re-exports) to get the true declaration kind.
+          // Without this, re-exported type aliases appear as 'const' and get signature 'any'.
+          const resolvedSymbol = (symbol.flags & ts.SymbolFlags.Alias)
+            ? checker.getAliasedSymbol(symbol)
+            : symbol
+          {
+            const resolvedDecl = resolvedSymbol.getDeclarations()?.[0]
+            {
+              const kind = resolvedDecl
+                ? determineKind(resolvedSymbol, resolvedDecl)
+                : determineKind(symbol, decl)
+              {
+                const type = checker.getTypeOfSymbolAtLocation(symbol, decl)
+                {
+                  const signature = getSignature(checker, type, resolvedSymbol, resolvedDecl ?? decl, kind)
+                  {
+                    const effectiveDecl = resolvedDecl ?? decl
+                    {
+                      const position = determinePosition(kind, effectiveDecl)
+                      {
+                        const modifiers = extractModifiers(effectiveDecl, resolvedSymbol)
+                        {
+                          const children = buildChildren(resolvedSymbol, effectiveDecl, path, checker, kind, type)
+                          {
 
-  // Extract JSDoc tags from the resolved (non-alias) symbol
-  const tagDecl = resolvedSymbol.getDeclarations()?.[0]
-  const jsdocTags = tagDecl ? ts.getJSDocTags(tagDecl) : []
-  const tags = jsdocTags.map(t => t.tagName.text)
+                            // Extract JSDoc tags from the resolved (non-alias) symbol
+                            const tagDecl = resolvedSymbol.getDeclarations()?.[0]
+                            {
+                              const jsdocTags = tagDecl ? ts.getJSDocTags(tagDecl) : [],
+                                tags = jsdocTags.map(t => t.tagName.text)
 
-  // For nodes with children (interfaces, classes, etc.), incorporate children
-  // into the typeId so that structural changes are detected by the fast path.
-  let typeId: string
-  if (children.length > 0) {
-    const childIds = children.map((c) => `${c.name}:${c.typeId}:${c.modifiers.optional ?? false}:${c.modifiers.readonly ?? false}:${c.modifiers.visibility ?? ''}:${c.modifiers.abstract ?? false}:${c.modifiers.hasDefault ?? false}:${c.modifiers.isRest ?? false}`).join(',')
-    typeId = computeTypeId(`${signature}|${childIds}`)
-  } else {
-    typeId = computeTypeId(signature)
-  }
+                              // For nodes with children (interfaces, classes, etc.), incorporate children
+                              // into the typeId so that structural changes are detected by the fast path.
+                              let typeId: string
+                              if (children.length > 0) {
+                                const childIds = children.map((c) => `${c.name}:${c.typeId}:${c.modifiers.optional ?? false}:${c.modifiers.readonly ?? false}:${c.modifiers.visibility ?? ''}:${c.modifiers.abstract ?? false}:${c.modifiers.hasDefault ?? false}:${c.modifiers.isRest ?? false}`).join(',')
+                                typeId = computeTypeId(`${signature}|${childIds}`)
+                              } else {
+                                typeId = computeTypeId(signature)
+                              }
 
-  return {
-    name,
-    path,
-    kind,
-    signature,
-    children,
-    typeId,
-    position,
-    modifiers,
-    ...(tags.length > 0 ? { tags } : {}),
+                              return {
+                                name,
+                                path,
+                                kind,
+                                signature,
+                                children,
+                                typeId,
+                                position,
+                                modifiers,
+                                ...(tags.length > 0 ? { tags } : {}),
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }
 
@@ -297,22 +334,22 @@ function getSignature(
   if (kind === 'type-alias' && ts.isTypeAliasDeclaration(decl)) {
     // For type aliases, expand the underlying type using InTypeAlias flag
     // so we get e.g. '"a" | "b" | "c"' instead of just the alias name
-    const aliasType = checker.getDeclaredTypeOfSymbol(symbol)
-    const raw = checker.typeToString(
-      aliasType,
-      undefined,
-      ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias,
-    )
+    const aliasType = checker.getDeclaredTypeOfSymbol(symbol),
+      raw = checker.typeToString(
+        aliasType,
+        undefined,
+        ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias,
+      )
     return normalizeImportPaths(raw)
   }
 
   if (kind === 'interface') {
-    const declaredType = checker.getDeclaredTypeOfSymbol(symbol)
-    const raw = checker.typeToString(
-      declaredType,
-      undefined,
-      ts.TypeFormatFlags.NoTruncation,
-    )
+    const declaredType = checker.getDeclaredTypeOfSymbol(symbol),
+      raw = checker.typeToString(
+        declaredType,
+        undefined,
+        ts.TypeFormatFlags.NoTruncation,
+      )
     return normalizeImportPaths(raw)
   }
 
@@ -340,24 +377,30 @@ function getSignature(
  */
 function normalizeImportPaths(sig: string): string {
   return sig.replace(
-    /typeof import\("([^"]*)"\)/g,
+    /typeof import\("(?<path>[^"]*)"\)/gu,
     (_match, fullPath: string) => {
       // Strip common temp/cache prefixes: keep path from the package root.
       // Patterns: /tmp/typediff-cache/pkg@1.0.0/lib/foo → lib/foo
       //           /var/.../typediff-cache/pkg@1.0.0/dist/types → dist/types
       //           /node_modules/pkg/lib/foo → lib/foo
-      const cacheMatch = fullPath.match(/typediff-cache\/[^/]+\/(.+)$/)
+      const cacheMatch = fullPath.match(/typediff-cache\/[^/]+\/(?<path>.+)$/u)
       if (cacheMatch) return `typeof import("${cacheMatch[1]}")`
+      {
 
-      const nmMatch = fullPath.match(/node_modules\/(?:@[^/]+\/)?[^/]+\/(.+)$/)
-      if (nmMatch) return `typeof import("${nmMatch[1]}")`
+        const nmMatch = fullPath.match(/node_modules\/(?:@[^/]+\/)?[^/]+\/(?<path>.+)$/u)
+        if (nmMatch) return `typeof import("${nmMatch[1]}")`
+        {
 
-      // Fallback: keep the last two path segments to avoid collisions
-      // between distinct modules with the same filename (e.g., a/types vs b/types)
-      const parts = fullPath.split('/')
-      const KEEP_SEGMENTS = 2
-      const kept = parts.length >= KEEP_SEGMENTS ? parts.slice(-KEEP_SEGMENTS).join('/') : fullPath
-      return `typeof import("${kept}")`
+          // Fallback: keep the last two path segments to avoid collisions
+          // between distinct modules with the same filename (e.g., a/types vs b/types)
+          const parts = fullPath.split('/')
+          {
+            const KEEP_SEGMENTS = 2,
+              kept = parts.length >= KEEP_SEGMENTS ? parts.slice(-KEEP_SEGMENTS).join('/') : fullPath
+            return `typeof import("${kept}")`
+          }
+        }
+      }
     },
   )
 }
@@ -368,8 +411,8 @@ function normalizeImportPaths(sig: string): string {
  */
 function splitTopLevel(sig: string, delimiter: string): string[] {
   const members: string[] = []
-  let depth = 0
-  let current = ''
+  let current = '',
+    depth = 0
 
   for (let i = 0; i < sig.length; i++) {
     const ch = sig[i]
@@ -400,10 +443,12 @@ function splitTopLevel(sig: string, delimiter: string): string[] {
       current += ch
     }
   }
+  {
 
-  const last = current.trim()
-  if (last) members.push(last)
-  return members
+    const last = current.trim()
+    if (last) members.push(last)
+    return members
+  }
 }
 
 function normalizeIntersection(sig: string): string {
@@ -524,21 +569,27 @@ function extractIndexSignatures(
   const indexInfos = checker.getIndexInfosOfType(type)
   for (let i = 0; i < indexInfos.length; i++) {
     const info = indexInfos[i]
-    const keyStr = checker.typeToString(info.keyType, undefined, ts.TypeFormatFlags.NoTruncation)
-    const valStr = checker.typeToString(info.type, undefined, ts.TypeFormatFlags.NoTruncation)
-    const ro = info.isReadonly ? 'readonly ' : ''
-    const sig = `${ro}[key: ${keyStr}]: ${valStr}`
-    const name = `[index:${keyStr}]`
-    children.push({
-      name,
-      path: `${parentPath}.${name}`,
-      kind: 'property',
-      signature: sig,
-      children: [],
-      typeId: computeTypeId(sig),
-      position: info.isReadonly ? 'output' : 'invariant',
-      modifiers: { readonly: info.isReadonly || undefined },
-    })
+    {
+      const keyStr = checker.typeToString(info.keyType, undefined, ts.TypeFormatFlags.NoTruncation)
+      {
+        const valStr = checker.typeToString(info.type, undefined, ts.TypeFormatFlags.NoTruncation)
+        {
+          const name = `[index:${keyStr}]`,
+            ro = info.isReadonly ? 'readonly ' : '',
+            sig = `${ro}[key: ${keyStr}]: ${valStr}`
+          children.push({
+            name,
+            path: `${parentPath}.${name}`,
+            kind: 'property',
+            signature: sig,
+            children: [],
+            typeId: computeTypeId(sig),
+            position: info.isReadonly ? 'output' : 'invariant',
+            modifiers: { readonly: info.isReadonly || undefined },
+          })
+        }
+      }
+    }
   }
 }
 
@@ -551,25 +602,29 @@ function extractCallSignaturesAsChildren(
   const callSigs = type.getCallSignatures()
   for (let i = 0; i < callSigs.length; i++) {
     const sig = callSigs[i]
-    const params = sig.parameters.map((p) => {
-      const decls = p.getDeclarations()
-      if (!decls || decls.length === 0) return `${p.getName()}: any`
-      const paramType = checker.getTypeOfSymbolAtLocation(p, decls[0])
-      return `${p.getName()}: ${checker.typeToString(paramType, undefined, ts.TypeFormatFlags.NoTruncation)}`
-    })
-    const returnType = checker.typeToString(sig.getReturnType(), undefined, ts.TypeFormatFlags.NoTruncation)
-    const sigStr = `(${params.join(', ')}) => ${returnType}`
-    const name = callSigs.length === 1 ? '[call]' : `[call:${i}]`
-    children.push({
-      name,
-      path: `${parentPath}.${name}`,
-      kind: 'method',
-      signature: sigStr,
-      children: [],
-      typeId: computeTypeId(sigStr),
-      position: 'invariant',
-      modifiers: {},
-    })
+    {
+      const name = callSigs.length === 1 ? '[call]' : `[call:${i}]`,
+        params = sig.parameters.map((p) => {
+          const decls = p.getDeclarations()
+          if (!decls || decls.length === 0) return `${p.getName()}: any`
+          {
+            const paramType = checker.getTypeOfSymbolAtLocation(p, decls[0])
+            return `${p.getName()}: ${checker.typeToString(paramType, undefined, ts.TypeFormatFlags.NoTruncation)}`
+          }
+        }),
+        returnType = checker.typeToString(sig.getReturnType(), undefined, ts.TypeFormatFlags.NoTruncation),
+        sigStr = `(${params.join(', ')}) => ${returnType}`
+      children.push({
+        name,
+        path: `${parentPath}.${name}`,
+        kind: 'method',
+        signature: sigStr,
+        children: [],
+        typeId: computeTypeId(sigStr),
+        position: 'invariant',
+        modifiers: {},
+      })
+    }
   }
 }
 
@@ -582,25 +637,29 @@ function extractConstructSignatures(
   const constructSigs = type.getConstructSignatures()
   for (let i = 0; i < constructSigs.length; i++) {
     const sig = constructSigs[i]
-    const params = sig.parameters.map((p) => {
-      const decls = p.getDeclarations()
-      if (!decls || decls.length === 0) return `${p.getName()}: any`
-      const paramType = checker.getTypeOfSymbolAtLocation(p, decls[0])
-      return `${p.getName()}: ${checker.typeToString(paramType, undefined, ts.TypeFormatFlags.NoTruncation)}`
-    })
-    const returnType = checker.typeToString(sig.getReturnType(), undefined, ts.TypeFormatFlags.NoTruncation)
-    const sigStr = `new (${params.join(', ')}) => ${returnType}`
-    const name = constructSigs.length === 1 ? '[new]' : `[new:${i}]`
-    children.push({
-      name,
-      path: `${parentPath}.${name}`,
-      kind: 'method',
-      signature: sigStr,
-      children: [],
-      typeId: computeTypeId(sigStr),
-      position: 'invariant',
-      modifiers: {},
-    })
+    {
+      const name = constructSigs.length === 1 ? '[new]' : `[new:${i}]`,
+        params = sig.parameters.map((p) => {
+          const decls = p.getDeclarations()
+          if (!decls || decls.length === 0) return `${p.getName()}: any`
+          {
+            const paramType = checker.getTypeOfSymbolAtLocation(p, decls[0])
+            return `${p.getName()}: ${checker.typeToString(paramType, undefined, ts.TypeFormatFlags.NoTruncation)}`
+          }
+        }),
+        returnType = checker.typeToString(sig.getReturnType(), undefined, ts.TypeFormatFlags.NoTruncation),
+        sigStr = `new (${params.join(', ')}) => ${returnType}`
+      children.push({
+        name,
+        path: `${parentPath}.${name}`,
+        kind: 'method',
+        signature: sigStr,
+        children: [],
+        typeId: computeTypeId(sigStr),
+        position: 'invariant',
+        modifiers: {},
+      })
+    }
   }
 }
 
@@ -615,14 +674,17 @@ function buildChildren(
   const children: ApiNode[] = []
 
   if (kind === 'interface') {
-    const declaredType = checker.getDeclaredTypeOfSymbol(symbol)
-    const props = declaredType.getProperties()
+    const declaredType = checker.getDeclaredTypeOfSymbol(symbol),
+      props = declaredType.getProperties()
     for (const prop of props) {
       const name = prop.getName()
-      if (name.startsWith('#')) continue // ES private field — not public API
-      const propNode = buildApiNode(prop, parentPath, checker)
-      if (propNode) {
-        children.push(propNode)
+      if (name.startsWith('#')) continue
+      {
+   // ES private field — not public API
+        const propNode = buildApiNode(prop, parentPath, checker)
+        if (propNode) {
+          children.push(propNode)
+        }
       }
     }
     // Extract index signatures (e.g., [key: string]: unknown)
@@ -632,27 +694,32 @@ function buildChildren(
     // Extract construct signatures (e.g., interface Factory { new(x: string): Foo })
     extractConstructSignatures(declaredType, parentPath, checker, children)
   } else if (kind === 'class') {
-    const declaredType = checker.getDeclaredTypeOfSymbol(symbol)
-    const props = declaredType.getProperties()
+    const declaredType = checker.getDeclaredTypeOfSymbol(symbol),
+      props = declaredType.getProperties()
     for (const prop of props) {
       const name = prop.getName()
-      if (name.startsWith('#')) continue // ES private field — not public API
+      if (name.startsWith('#')) continue
+      {
+   // ES private field — not public API
 
-      // Skip private members - they're not public API
-      const propDecls = prop.getDeclarations()
-      if (propDecls && propDecls.length > 0) {
-        const propDecl = propDecls[0]
-        if (ts.canHaveModifiers(propDecl) && propDecl.modifiers) {
-          const isPrivate = propDecl.modifiers.some(
-            (m) => m.kind === ts.SyntaxKind.PrivateKeyword,
-          )
-          if (isPrivate) continue
+        // Skip private members - they're not public API
+        const propDecls = prop.getDeclarations()
+        if (propDecls && propDecls.length > 0) {
+          const propDecl = propDecls[0]
+          if (ts.canHaveModifiers(propDecl) && propDecl.modifiers) {
+            const isPrivate = propDecl.modifiers.some(
+              (m) => m.kind === ts.SyntaxKind.PrivateKeyword,
+            )
+            if (isPrivate) continue
+          }
         }
-      }
+        {
 
-      const propNode = buildApiNode(prop, parentPath, checker)
-      if (propNode) {
-        children.push(propNode)
+          const propNode = buildApiNode(prop, parentPath, checker)
+          if (propNode) {
+            children.push(propNode)
+          }
+        }
       }
     }
     // Extract index signatures for classes too
@@ -676,24 +743,28 @@ function buildChildren(
           children.push(paramNode)
         }
       }
+      {
 
-      // Add return type
-      const returnType = sig.getReturnType()
-      const returnSig = checker.typeToString(
-        returnType,
-        undefined,
-        ts.TypeFormatFlags.NoTruncation,
-      )
-      children.push({
-        name: 'return',
-        path: `${parentPath}.return`,
-        kind: 'return-type',
-        signature: returnSig,
-        children: [],
-        typeId: computeTypeId(returnSig),
-        position: 'output',
-        modifiers: {},
-      })
+        // Add return type
+        const returnType = sig.getReturnType()
+        {
+          const returnSig = checker.typeToString(
+            returnType,
+            undefined,
+            ts.TypeFormatFlags.NoTruncation,
+          )
+          children.push({
+            name: 'return',
+            path: `${parentPath}.return`,
+            kind: 'return-type',
+            signature: returnSig,
+            children: [],
+            typeId: computeTypeId(returnSig),
+            position: 'output',
+            modifiers: {},
+          })
+        }
+      }
     }
     // Declaration merging: if the symbol also has namespace members (e.g., function + namespace),
     // extract them so that adding/removing namespace properties is detected.
@@ -720,68 +791,75 @@ function buildChildren(
     if (ts.isEnumDeclaration(decl)) {
       for (const member of decl.members) {
         const memberName = member.name.getText()
-        const memberType = checker.getTypeAtLocation(member)
-        const memberSig = checker.typeToString(
-          memberType,
-          undefined,
-          ts.TypeFormatFlags.NoTruncation,
-        )
-        children.push({
-          name: memberName,
-          path: `${parentPath}.${memberName}`,
-          kind: 'property',
-          signature: memberSig,
-          children: [],
-          typeId: computeTypeId(memberSig),
-          position: 'output',
-          modifiers: {},
-        })
+        {
+          const memberType = checker.getTypeAtLocation(member)
+          {
+            const memberSig = checker.typeToString(
+              memberType,
+              undefined,
+              ts.TypeFormatFlags.NoTruncation,
+            )
+            children.push({
+              name: memberName,
+              path: `${parentPath}.${memberName}`,
+              kind: 'property',
+              signature: memberSig,
+              children: [],
+              typeId: computeTypeId(memberSig),
+              position: 'output',
+              modifiers: {},
+            })
+          }
+        }
       }
     }
   }
+  {
 
-  // Extract type parameters for generic declarations
-  const typeParamDecl = symbol.getDeclarations()?.[0]
-  if (typeParamDecl && (
-    ts.isFunctionDeclaration(typeParamDecl) ||
-    ts.isMethodDeclaration(typeParamDecl) ||
-    ts.isMethodSignature(typeParamDecl) ||
-    ts.isClassDeclaration(typeParamDecl) ||
-    ts.isInterfaceDeclaration(typeParamDecl) ||
-    ts.isTypeAliasDeclaration(typeParamDecl)
-  ) && typeParamDecl.typeParameters) {
-    for (const tp of typeParamDecl.typeParameters) {
-      const constraint = tp.constraint
-        ? checker.typeToString(
-            checker.getTypeFromTypeNode(tp.constraint),
-            undefined,
-            ts.TypeFormatFlags.NoTruncation,
-          )
-        : undefined
-      const defaultType = tp.default
-        ? checker.typeToString(
-            checker.getTypeFromTypeNode(tp.default),
-            undefined,
-            ts.TypeFormatFlags.NoTruncation,
-          )
-        : undefined
+    // Extract type parameters for generic declarations
+    const typeParamDecl = symbol.getDeclarations()?.[0]
+    if (typeParamDecl && (
+      ts.isFunctionDeclaration(typeParamDecl) ||
+      ts.isMethodDeclaration(typeParamDecl) ||
+      ts.isMethodSignature(typeParamDecl) ||
+      ts.isClassDeclaration(typeParamDecl) ||
+      ts.isInterfaceDeclaration(typeParamDecl) ||
+      ts.isTypeAliasDeclaration(typeParamDecl)
+    ) && typeParamDecl.typeParameters) {
+      for (const tp of typeParamDecl.typeParameters) {
+        const constraint = tp.constraint
+          ? checker.typeToString(
+              checker.getTypeFromTypeNode(tp.constraint),
+              undefined,
+              ts.TypeFormatFlags.NoTruncation,
+            )
+          : undefined,
+          defaultType = tp.default
+            ? checker.typeToString(
+                checker.getTypeFromTypeNode(tp.default),
+                undefined,
+                ts.TypeFormatFlags.NoTruncation,
+              )
+            : undefined,
+          sigParts = [constraint ?? 'unknown']
+        if (defaultType) sigParts.push(`= ${defaultType}`)
+        {
+          const sig = sigParts.join(' ')
 
-      const sigParts = [constraint ?? 'unknown']
-      if (defaultType) sigParts.push(`= ${defaultType}`)
-      const sig = sigParts.join(' ')
-
-      children.push({
-        name: tp.name.text,
-        path: `${parentPath}.${tp.name.text}`,
-        kind: 'type-parameter',
-        signature: sig,
-        position: 'input',
-        modifiers: { hasDefault: !!defaultType },
-        typeId: computeTypeId(normalizeTypeString(sig)),
-        children: [],
-      })
+          children.push({
+            name: tp.name.text,
+            path: `${parentPath}.${tp.name.text}`,
+            kind: 'type-parameter',
+            signature: sig,
+            position: 'input',
+            modifiers: { hasDefault: !!defaultType },
+            typeId: computeTypeId(normalizeTypeString(sig)),
+            children: [],
+          })
+        }
+      }
     }
-  }
 
-  return children
+    return children
+  }
 }

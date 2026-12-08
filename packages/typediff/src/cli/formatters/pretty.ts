@@ -7,24 +7,21 @@ function shouldUseColor(): boolean {
   return process.stdout.isTTY === true
 }
 
-const useColor = shouldUseColor()
-
-const c = {
-  red: (s: string) => useColor ? `\x1b[31m${s}\x1b[0m` : s,
-  yellow: (s: string) => useColor ? `\x1b[33m${s}\x1b[0m` : s,
-  green: (s: string) => useColor ? `\x1b[32m${s}\x1b[0m` : s,
-  dim: (s: string) => useColor ? `\x1b[2m${s}\x1b[0m` : s,
-  bold: (s: string) => useColor ? `\x1b[1m${s}\x1b[0m` : s,
-  cyan: (s: string) => useColor ? `\x1b[36m${s}\x1b[0m` : s,
-  bgRed: (s: string) => useColor ? `\x1b[41m\x1b[97m${s}\x1b[0m` : s,
-  bgYellow: (s: string) => useColor ? `\x1b[43m\x1b[30m${s}\x1b[0m` : s,
-  bgGreen: (s: string) => useColor ? `\x1b[42m\x1b[30m${s}\x1b[0m` : s,
-}
-
 // ── Constants ───────────────────────────────────────────────────────────────
-
-const INDENT = '  '
-const MAX_DISPLAY = 5
+const INDENT = '  ',
+  MAX_DISPLAY = 5,
+  ansi = shouldUseColor(),
+  c = {
+    red: (s: string) => ansi ? `\x1b[31m${s}\x1b[0m` : s,
+    yellow: (s: string) => ansi ? `\x1b[33m${s}\x1b[0m` : s,
+    green: (s: string) => ansi ? `\x1b[32m${s}\x1b[0m` : s,
+    dim: (s: string) => ansi ? `\x1b[2m${s}\x1b[0m` : s,
+    bold: (s: string) => ansi ? `\x1b[1m${s}\x1b[0m` : s,
+    cyan: (s: string) => ansi ? `\x1b[36m${s}\x1b[0m` : s,
+    bgRed: (s: string) => ansi ? `\x1b[41m\x1b[97m${s}\x1b[0m` : s,
+    bgYellow: (s: string) => ansi ? `\x1b[43m\x1b[30m${s}\x1b[0m` : s,
+    bgGreen: (s: string) => ansi ? `\x1b[42m\x1b[30m${s}\x1b[0m` : s,
+  }
 
 export interface PrettyFormatOptions {
   verbose?: boolean
@@ -49,11 +46,13 @@ function patchPrefix(change: Change): string {
 
 function changeLabel(change: Change): string {
   const node = change.newNode ?? change.oldNode
-  const kind = node?.kind ?? ''
+  {
+    const kind = node?.kind ?? ''
 
-  if (change.kind === 'added') return addedLabel(kind)
-  if (change.kind === 'removed') return removedLabel(kind)
-  return changedLabel(kind)
+    if (change.kind === 'added') return addedLabel(kind)
+    if (change.kind === 'removed') return removedLabel(kind)
+    return changedLabel(kind)
+  }
 }
 
 /** Truncate a string to max visible characters. */
@@ -102,162 +101,178 @@ function formatBreakingChange(change: Change): string[] {
 
 function formatMinorChange(change: Change): string {
   const prefix = kindPrefix(change)
-  const label = changeLabel(change)
-  const pathStr = change.path
-  const reason = change.reason ? c.dim(`  (${change.reason})`) : ''
-  return `${INDENT}${prefix} ${pathStr}${c.dim('  ' + label)}${reason}`
+  {
+    const label = changeLabel(change),
+      pathStr = change.path,
+      reason = change.reason ? c.dim(`  (${change.reason})`) : ''
+    return `${INDENT}${prefix} ${pathStr}${c.dim('  ' + label)}${reason}`
+  }
 }
 
 function formatPatchChange(change: Change): string {
   const prefix = patchPrefix(change)
-  const label = changeLabel(change)
-  const reason = change.reason ? c.dim(`  (${change.reason})`) : ''
-  return `${INDENT}${prefix} ${change.path}${c.dim('  ' + label)}${reason}`
+  {
+    const label = changeLabel(change),
+      reason = change.reason ? c.dim(`  (${change.reason})`) : ''
+    return `${INDENT}${prefix} ${change.path}${c.dim('  ' + label)}${reason}`
+  }
 }
 
 // ── Main formatter ──────────────────────────────────────────────────────────
 
 function formatChangeSet(result: ChangeSet, opts: PrettyFormatOptions): string {
   if (opts.quiet) {
-    const semverMatch = result.claimedSemver != null &&
-      SEVERITY_ORDER[result.claimedSemver] >= SEVERITY_ORDER[result.actualSemver]
-    const verdict = result.claimedSemver
-      ? (semverMatch ? c.green('VERIFIED') : c.red('MISMATCH'))
-      : ''
-    const claimed = result.claimedSemver ?? '?'
+    const claimed = result.claimedSemver ?? '?',
+      semverMatch = result.claimedSemver != null &&
+        SEVERITY_ORDER[result.claimedSemver] >= SEVERITY_ORDER[result.actualSemver],
+      verdict = result.claimedSemver
+        ? (semverMatch ? c.green('VERIFIED') : c.red('MISMATCH'))
+        : ''
     return `${c.cyan('typediff')}  ${result.packageName} ${c.dim(result.oldVersion)} \u2192 ${result.newVersion}  ${claimed} \u2192 ${result.actualSemver}  ${verdict}`
   }
 
-  const lines: string[] = []
-  const verbose = opts.verbose ?? false
+  const lines: string[] = [],
+    verbose = opts.verbose ?? false
 
   // ── Header ──────────────────────────────────────────────────────────────
   lines.push(
     `${INDENT}${c.bold(c.cyan('typediff'))}  ${result.packageName} ${c.dim(result.oldVersion)} \u2192 ${c.bold(result.newVersion)}`,
   )
   lines.push('')
+  {
 
-  // Claimed / Actual
-  const semverMatch =
-    result.claimedSemver != null
-    && SEVERITY_ORDER[result.claimedSemver] >= SEVERITY_ORDER[result.actualSemver]
+    // Claimed / Actual
+    const semverMatch =
+      result.claimedSemver != null
+      && SEVERITY_ORDER[result.claimedSemver] >= SEVERITY_ORDER[result.actualSemver]
 
-  if (result.claimedSemver) {
-    lines.push(`${INDENT}${c.dim('Claimed')}   ${result.claimedSemver}`)
-    if (semverMatch) {
-      lines.push(`${INDENT}${c.dim('Actual')}    ${result.actualSemver} ${c.green('\u2714 VERIFIED')}`)
-    } else {
-      lines.push(`${INDENT}${c.dim('Actual')}    ${c.red(c.bold(result.actualSemver))} ${c.red('\u2716 MISMATCH')}`)
-    }
-  } else {
-    lines.push(`${INDENT}${c.dim('Actual')}    ${result.actualSemver}`)
-  }
-
-  // ── Empty state ─────────────────────────────────────────────────────────
-  if (result.changes.length === 0) {
-    lines.push('')
-    lines.push(
-      `${INDENT}No type changes detected between ${result.packageName} ${result.oldVersion} and ${result.newVersion} ${c.green('\u2714')}`,
-    )
-    if (verbose && result.timings) {
-      appendTimings(lines, result.timings)
-    }
-    return lines.join('\n')
-  }
-
-  // ── Group changes ───────────────────────────────────────────────────────
-  const breaking = result.changes.filter((ch) => ch.semver === 'major')
-  const minor = result.changes.filter((ch) => ch.semver === 'minor')
-  const compatible = result.changes.filter((ch) => ch.semver === 'patch')
-
-  // ── Summary bar ─────────────────────────────────────────────────────────
-  lines.push('')
-  const parts: string[] = []
-  if (breaking.length > 0) parts.push(c.red(`${breaking.length} breaking`))
-  if (minor.length > 0) parts.push(c.yellow(`${minor.length} minor`))
-  if (compatible.length > 0) parts.push(c.dim(`${compatible.length} compatible`))
-  lines.push(`${INDENT}${parts.join(c.dim('  \u00b7  '))}`)
-
-  // ── Breaking section ───────────────────────────────────────────────────
-  if (breaking.length > 0) {
-    lines.push('')
-    lines.push(`${INDENT}${c.bgRed(c.bold(' BREAKING '))}`)
-    lines.push('')
-    const displayBreaking = verbose ? breaking : breaking.slice(0, 8)
-    for (let i = 0; i < displayBreaking.length; i++) {
-      lines.push(...formatBreakingChange(displayBreaking[i]))
-      if (i < displayBreaking.length - 1) lines.push('')
-    }
-    if (!verbose && breaking.length > 8) {
-      lines.push('')
-      lines.push(`${INDENT}${c.dim(`... and ${breaking.length - 8} more breaking changes`)}`)
-    }
-  }
-
-  // ── Minor section ─────────────────────────────────────────────────────
-  if (minor.length > 0) {
-    lines.push('')
-    lines.push(`${INDENT}${c.bgYellow(c.bold(' MINOR '))}`)
-    lines.push('')
-    const displayMinor = verbose ? minor : minor.slice(0, MAX_DISPLAY)
-    for (const ch of displayMinor) {
-      lines.push(formatMinorChange(ch))
-    }
-    if (!verbose && minor.length > MAX_DISPLAY) {
-      lines.push(`${INDENT}${c.dim(`... and ${minor.length - MAX_DISPLAY} more minor changes`)}`)
-    }
-  }
-
-  // ── Compatible section ────────────────────────────────────────────────
-  if (compatible.length > 0) {
-    lines.push('')
-    if (verbose) {
-      lines.push(`${INDENT}${c.bgGreen(c.bold(' COMPATIBLE '))}`)
-      lines.push('')
-      for (const ch of compatible) {
-        lines.push(formatPatchChange(ch))
+    if (result.claimedSemver) {
+      lines.push(`${INDENT}${c.dim('Claimed')}   ${result.claimedSemver}`)
+      if (semverMatch) {
+        lines.push(`${INDENT}${c.dim('Actual')}    ${result.actualSemver} ${c.green('\u2714 VERIFIED')}`)
+      } else {
+        lines.push(`${INDENT}${c.dim('Actual')}    ${c.red(c.bold(result.actualSemver))} ${c.red('\u2716 MISMATCH')}`)
       }
     } else {
+      lines.push(`${INDENT}${c.dim('Actual')}    ${result.actualSemver}`)
+    }
+
+    // ── Empty state ─────────────────────────────────────────────────────────
+    if (result.changes.length === 0) {
+      lines.push('')
       lines.push(
-        `${INDENT}${c.green(`COMPATIBLE`)} ${c.dim(`(${compatible.length} changes verified as non-breaking)`)}`,
+        `${INDENT}No type changes detected between ${result.packageName} ${result.oldVersion} and ${result.newVersion} ${c.green('\u2714')}`,
       )
+      if (verbose && result.timings) {
+        appendTimings(lines, result.timings)
+      }
+      return lines.join('\n')
+    }
+    {
+
+      // ── Group changes ───────────────────────────────────────────────────────
+      const breaking = result.changes.filter((ch) => ch.semver === 'major')
+      {
+        const minor = result.changes.filter((ch) => ch.semver === 'minor')
+        {
+          const compatible = result.changes.filter((ch) => ch.semver === 'patch')
+
+          // ── Summary bar ─────────────────────────────────────────────────────────
+          lines.push('')
+          {
+            const parts: string[] = []
+            if (breaking.length > 0) parts.push(c.red(`${breaking.length} breaking`))
+            if (minor.length > 0) parts.push(c.yellow(`${minor.length} minor`))
+            if (compatible.length > 0) parts.push(c.dim(`${compatible.length} compatible`))
+            lines.push(`${INDENT}${parts.join(c.dim('  \u00b7  '))}`)
+
+            // ── Breaking section ───────────────────────────────────────────────────
+            if (breaking.length > 0) {
+              lines.push('')
+              lines.push(`${INDENT}${c.bgRed(c.bold(' BREAKING '))}`)
+              lines.push('')
+              const displayBreaking = verbose ? breaking : breaking.slice(0, 8)
+              for (let i = 0; i < displayBreaking.length; i++) {
+                lines.push(...formatBreakingChange(displayBreaking[i]))
+                if (i < displayBreaking.length - 1) lines.push('')
+              }
+              if (!verbose && breaking.length > 8) {
+                lines.push('')
+                lines.push(`${INDENT}${c.dim(`... and ${breaking.length - 8} more breaking changes`)}`)
+              }
+            }
+
+            // ── Minor section ─────────────────────────────────────────────────────
+            if (minor.length > 0) {
+              lines.push('')
+              lines.push(`${INDENT}${c.bgYellow(c.bold(' MINOR '))}`)
+              lines.push('')
+              const displayMinor = verbose ? minor : minor.slice(0, MAX_DISPLAY)
+              for (const ch of displayMinor) {
+                lines.push(formatMinorChange(ch))
+              }
+              if (!verbose && minor.length > MAX_DISPLAY) {
+                lines.push(`${INDENT}${c.dim(`... and ${minor.length - MAX_DISPLAY} more minor changes`)}`)
+              }
+            }
+
+            // ── Compatible section ────────────────────────────────────────────────
+            if (compatible.length > 0) {
+              lines.push('')
+              if (verbose) {
+                lines.push(`${INDENT}${c.bgGreen(c.bold(' COMPATIBLE '))}`)
+                lines.push('')
+                for (const ch of compatible) {
+                  lines.push(formatPatchChange(ch))
+                }
+              } else {
+                lines.push(
+                  `${INDENT}${c.green(`COMPATIBLE`)} ${c.dim(`(${compatible.length} changes verified as non-breaking)`)}`,
+                )
+              }
+            }
+
+            // ── Diagnostics ──────────────────────────────────────────────────────
+            if (result.diagnostics && result.diagnostics.length > 0) {
+              lines.push('')
+              for (const diag of result.diagnostics) {
+                lines.push(`${INDENT}${c.yellow('\u26A0')} ${c.dim(diag)}`)
+              }
+            }
+
+            // ── Verdict ──────────────────────────────────────────────────────────
+            if (result.claimedSemver && !semverMatch && result.actualSemver === 'major') {
+              lines.push('')
+              const nextMajor = incrementMajor(result.newVersion)
+              if (nextMajor) {
+                lines.push(`${INDENT}${c.dim(`This release contains breaking changes. Consider publishing as ${c.bold(nextMajor)} instead.`)}`)
+              } else {
+                lines.push(`${INDENT}${c.dim('This release contains breaking changes and should be a major version bump.')}`)
+              }
+            }
+
+            // ── Timings (verbose only) ───────────────────────────────────────────
+            if (verbose && result.timings) {
+              appendTimings(lines, result.timings)
+            }
+
+            return lines.join('\n')
+          }
+        }
+      }
     }
   }
-
-  // ── Diagnostics ──────────────────────────────────────────────────────
-  if (result.diagnostics && result.diagnostics.length > 0) {
-    lines.push('')
-    for (const diag of result.diagnostics) {
-      lines.push(`${INDENT}${c.yellow('\u26A0')} ${c.dim(diag)}`)
-    }
-  }
-
-  // ── Verdict ──────────────────────────────────────────────────────────
-  if (result.claimedSemver && !semverMatch && result.actualSemver === 'major') {
-    lines.push('')
-    const nextMajor = incrementMajor(result.newVersion)
-    if (nextMajor) {
-      lines.push(`${INDENT}${c.dim(`This release contains breaking changes. Consider publishing as ${c.bold(nextMajor)} instead.`)}`)
-    } else {
-      lines.push(`${INDENT}${c.dim('This release contains breaking changes and should be a major version bump.')}`)
-    }
-  }
-
-  // ── Timings (verbose only) ───────────────────────────────────────────
-  if (verbose && result.timings) {
-    appendTimings(lines, result.timings)
-  }
-
-  return lines.join('\n')
 }
 
 function incrementMajor(version: string): string | null {
-  const match = version.match(/^(\d+)\./)
+  const match = version.match(/^(?<major>\d+)\./u)
   if (!match) return null
-  const major = parseInt(match[1], 10)
-  // For 0.x, suggest 1.0.0
-  if (major === 0) return '1.0.0'
-  return `${major + 1}.0.0`
+  {
+    const major = parseInt(match[1], 10)
+    // For 0.x, suggest 1.0.0
+    if (major === 0) return '1.0.0'
+    return `${major + 1}.0.0`
+  }
 }
 
 function appendTimings(lines: string[], timings: NonNullable<ChangeSet['timings']>): void {
@@ -274,13 +289,15 @@ function appendTimings(lines: string[], timings: NonNullable<ChangeSet['timings'
 
 export function formatPretty(results: ChangeSet[], opts?: PrettyFormatOptions): string {
   const options = opts ?? {}
-  const body = results.map((r) => formatChangeSet(r, options)).join('\n\n')
-  if (options.quiet) {
+  {
+    const body = results.map((r) => formatChangeSet(r, options)).join('\n\n')
+    if (options.quiet) {
+      return body
+    }
+    if (options.elapsedMs != null) {
+      const seconds = (options.elapsedMs / 1000).toFixed(1)
+      return `${body}\n\n${INDENT}${c.dim(`Done in ${seconds}s`)}`
+    }
     return body
   }
-  if (options.elapsedMs != null) {
-    const seconds = (options.elapsedMs / 1000).toFixed(1)
-    return `${body}\n\n${INDENT}${c.dim(`Done in ${seconds}s`)}`
-  }
-  return body
 }

@@ -6,7 +6,7 @@ import { formatPretty } from '../cli/formatters/pretty.js'
 /** Strip ANSI escape codes so assertions can check plain text content. */
 function strip(s: string): string {
   // eslint-disable-next-line no-control-regex
-  return s.replace(/\x1b\[[0-9;]*m/g, '')
+  return s.replace(/\x1b\[[0-9;]*m/gu, '')
 }
 
 const sampleResult: ChangeSet = {
@@ -36,14 +36,14 @@ const sampleResult: ChangeSet = {
 
 describe('JSON formatter', () => {
   it('produces valid JSON with schemaVersion: 1', () => {
-    const output = formatJson([sampleResult])
-    const parsed = JSON.parse(output)
+    const output = formatJson([sampleResult]),
+      parsed = JSON.parse(output)
     expect(parsed.schemaVersion).toBe(1)
   })
 
   it('contains results array with data', () => {
-    const output = formatJson([sampleResult])
-    const parsed = JSON.parse(output)
+    const output = formatJson([sampleResult]),
+      parsed = JSON.parse(output)
     expect(parsed.results).toBeInstanceOf(Array)
     expect(parsed.results).toHaveLength(1)
     expect(parsed.results[0].packageName).toBe('some-lib')
@@ -61,7 +61,7 @@ describe('Pretty formatter', () => {
 
   it('shows "BREAKING" for major changes', () => {
     const output = strip(formatPretty([sampleResult]))
-    expect(output).toMatch(/BREAKING/i)
+    expect(output).toMatch(/BREAKING/iu)
   })
 
   it('shows individual change paths', () => {
@@ -78,8 +78,8 @@ describe('Pretty formatter', () => {
       changes: [],
       actualSemver: 'patch',
       claimedSemver: 'patch',
-    }
-    const output = strip(formatPretty([emptyResult]))
+    },
+      output = strip(formatPretty([emptyResult]))
     expect(output).toContain('No type changes detected')
   })
 
@@ -103,8 +103,8 @@ describe('Pretty formatter', () => {
       ],
       actualSemver: 'minor',
       claimedSemver: 'minor',
-    }
-    const output = strip(formatPretty([matchResult]))
+    },
+      output = strip(formatPretty([matchResult]))
     expect(output).toContain('VERIFIED')
   })
 
@@ -127,8 +127,8 @@ describe('Pretty formatter', () => {
       })),
       actualSemver: 'patch',
       claimedSemver: 'patch',
-    }
-    const output = strip(formatPretty([manyPatch]))
+    },
+      output = strip(formatPretty([manyPatch]))
     expect(output).toContain('10 changes verified as non-breaking')
     // Individual patch changes should NOT appear
     expect(output).not.toContain('thing0')
@@ -147,8 +147,8 @@ describe('Pretty formatter', () => {
       })),
       actualSemver: 'patch',
       claimedSemver: 'patch',
-    }
-    const output = strip(formatPretty([manyPatch], { verbose: true }))
+    },
+      output = strip(formatPretty([manyPatch], { verbose: true }))
     expect(output).toContain('thing0')
     expect(output).toContain('thing9')
   })
@@ -166,8 +166,8 @@ describe('Pretty formatter', () => {
       })),
       actualSemver: 'minor',
       claimedSemver: 'minor',
-    }
-    const output = strip(formatPretty([manyMinor]))
+    },
+      output = strip(formatPretty([manyMinor]))
     expect(output).toContain('newFunc0')
     expect(output).toContain('newFunc4')
     expect(output).not.toContain('newFunc5')
@@ -197,10 +197,12 @@ describe('quiet mode', () => {
       packageName: 'zod', oldVersion: '3.22.0', newVersion: '3.23.0',
       changes: [], actualSemver: 'major', claimedSemver: 'minor',
     }
-    const output = formatPretty([result], { quiet: true })
-    expect(output.split('\n').length).toBe(1)
-    expect(strip(output)).toContain('zod')
-    expect(strip(output)).toContain('MISMATCH')
+    {
+      const output = formatPretty([result], { quiet: true })
+      expect(output.split('\n').length).toBe(1)
+      expect(strip(output)).toContain('zod')
+      expect(strip(output)).toContain('MISMATCH')
+    }
   })
 
   it('shows VERIFIED for matching semver', () => {
@@ -208,8 +210,10 @@ describe('quiet mode', () => {
       packageName: 'axios', oldVersion: '1.7.2', newVersion: '1.7.3',
       changes: [], actualSemver: 'patch', claimedSemver: 'patch',
     }
-    const output = formatPretty([result], { quiet: true })
-    expect(strip(output)).toContain('VERIFIED')
+    {
+      const output = formatPretty([result], { quiet: true })
+      expect(strip(output)).toContain('VERIFIED')
+    }
   })
 
   it('JSON quiet omits changes array', () => {
@@ -218,10 +222,12 @@ describe('quiet mode', () => {
       changes: [{ kind: 'removed' as const, path: 'foo', semver: 'major' as const, description: 'removed' }],
       actualSemver: 'major', claimedSemver: 'minor',
     }
-    const output = formatJson([result], { quiet: true })
-    const parsed = JSON.parse(output)
-    expect(parsed.results[0].changes).toBeUndefined()
-    expect(parsed.results[0].verified).toBe(false)
+    {
+      const output = formatJson([result], { quiet: true }),
+        parsed = JSON.parse(output)
+      expect(parsed.results[0].changes).toBeUndefined()
+      expect(parsed.results[0].verified).toBe(false)
+    }
   })
 
   it('does not append elapsed time footer in quiet mode', () => {
@@ -229,8 +235,10 @@ describe('quiet mode', () => {
       packageName: 'test-lib', oldVersion: '1.0.0', newVersion: '1.1.0',
       changes: [], actualSemver: 'minor', claimedSemver: 'minor',
     }
-    const output = strip(formatPretty([result], { quiet: true, elapsedMs: 1234 }))
-    expect(output).not.toContain('Done in')
+    {
+      const output = strip(formatPretty([result], { quiet: true, elapsedMs: 1234 }))
+      expect(output).not.toContain('Done in')
+    }
   })
 })
 
@@ -241,9 +249,11 @@ describe('verbose timings', () => {
       changes: [], actualSemver: 'patch', claimedSemver: 'minor',
       timings: { extractMs: 150, diffMs: 30, totalMs: 200 },
     }
-    const output = strip(formatPretty([result], { verbose: true }))
-    expect(output).toContain('extract 150ms')
-    expect(output).toContain('total 200ms')
+    {
+      const output = strip(formatPretty([result], { verbose: true }))
+      expect(output).toContain('extract 150ms')
+      expect(output).toContain('total 200ms')
+    }
   })
 
   it('does not display timings in non-verbose mode', () => {
@@ -252,8 +262,10 @@ describe('verbose timings', () => {
       changes: [], actualSemver: 'patch', claimedSemver: 'minor',
       timings: { extractMs: 150, diffMs: 30, totalMs: 200 },
     }
-    const output = strip(formatPretty([result]))
-    expect(output).not.toContain('extract 150ms')
+    {
+      const output = strip(formatPretty([result]))
+      expect(output).not.toContain('extract 150ms')
+    }
   })
 
   it('includes resolve timing when present', () => {
@@ -262,7 +274,9 @@ describe('verbose timings', () => {
       changes: [], actualSemver: 'patch', claimedSemver: 'minor',
       timings: { resolveMs: 500, extractMs: 150, diffMs: 30, totalMs: 700 },
     }
-    const output = strip(formatPretty([result], { verbose: true }))
-    expect(output).toContain('resolve 500ms')
+    {
+      const output = strip(formatPretty([result], { verbose: true }))
+      expect(output).toContain('resolve 500ms')
+    }
   })
 })

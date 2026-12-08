@@ -34,116 +34,156 @@ describe('classifyChange', () => {
   })
 
   it('required property added to invariant interface → major', () => {
-    const change = makeChange({ kind: 'added' })
-    const newNode = makeNode({ kind: 'property', position: 'invariant', modifiers: { optional: false } })
+    const change = makeChange({ kind: 'added' }),
+      newNode = makeNode({ kind: 'property', position: 'invariant', modifiers: { optional: false } })
     expect(classifyChange(change, undefined, newNode)).toBe('major')
   })
 
   it('required property added to input interface → major', () => {
-    const change = makeChange({ kind: 'added' })
-    const newNode = makeNode({ kind: 'property', position: 'input', modifiers: { optional: false } })
+    const change = makeChange({ kind: 'added' }),
+      newNode = makeNode({ kind: 'property', position: 'input', modifiers: { optional: false } })
     expect(classifyChange(change, undefined, newNode)).toBe('major')
   })
 
   it('required property added to output type → minor (non-breaking for consumers)', () => {
-    const change = makeChange({ kind: 'added' })
-    const newNode = makeNode({ kind: 'property', position: 'output', modifiers: { optional: false } })
+    const change = makeChange({ kind: 'added' }),
+      newNode = makeNode({ kind: 'property', position: 'output', modifiers: { optional: false } })
     expect(classifyChange(change, undefined, newNode)).toBe('minor')
   })
 
   it('optional property added → minor', () => {
-    const change = makeChange({ kind: 'added' })
-    const newNode = makeNode({ kind: 'property', modifiers: { optional: true } })
+    const change = makeChange({ kind: 'added' }),
+      newNode = makeNode({ kind: 'property', modifiers: { optional: true } })
     expect(classifyChange(change, undefined, newNode)).toBe('minor')
   })
 
   it('required function parameter added to invariant position → major', () => {
-    const change = makeChange({ kind: 'added' })
-    const newNode = makeNode({ kind: 'parameter', position: 'invariant', modifiers: { optional: false } })
+    const change = makeChange({ kind: 'added' }),
+      newNode = makeNode({ kind: 'parameter', position: 'invariant', modifiers: { optional: false } })
     expect(classifyChange(change, undefined, newNode)).toBe('major')
   })
 
   it('required function parameter added to output position → minor', () => {
-    const change = makeChange({ kind: 'added' })
-    const newNode = makeNode({ kind: 'parameter', position: 'output', modifiers: { optional: false } })
+    const change = makeChange({ kind: 'added' }),
+      newNode = makeNode({ kind: 'parameter', position: 'output', modifiers: { optional: false } })
     expect(classifyChange(change, undefined, newNode)).toBe('minor')
   })
 
   it('function parameter made optional (old not optional, new optional) → minor', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ kind: 'parameter', modifiers: { optional: false } })
-    const newNode = makeNode({ kind: 'parameter', modifiers: { optional: true } })
-    expect(classifyChange(change, oldNode, newNode)).toBe('minor')
+    {
+      const oldNode = makeNode({ kind: 'parameter', modifiers: { optional: false } })
+      {
+        const newNode = makeNode({ kind: 'parameter', modifiers: { optional: true } })
+        expect(classifyChange(change, oldNode, newNode)).toBe('minor')
+      }
+    }
   })
 
   it('property made optional with type change → major (not minor)', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ kind: 'property', position: 'input', modifiers: { optional: false }, typeId: 'old-id' })
-    const newNode = makeNode({ kind: 'property', position: 'input', modifiers: { optional: true }, typeId: 'new-id' })
-    expect(classifyChange(change, oldNode, newNode)).toBe('major')
+    {
+      const oldNode = makeNode({ kind: 'property', position: 'input', modifiers: { optional: false }, typeId: 'old-id' })
+      {
+        const newNode = makeNode({ kind: 'property', position: 'input', modifiers: { optional: true }, typeId: 'new-id' })
+        expect(classifyChange(change, oldNode, newNode)).toBe('major')
+      }
+    }
   })
 
   it('type change in invariant position → major', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ position: 'invariant', signature: 'string' })
-    const newNode = makeNode({ position: 'invariant', signature: 'number' })
-    expect(classifyChange(change, oldNode, newNode)).toBe('major')
+    {
+      const oldNode = makeNode({ position: 'invariant', signature: 'string' })
+      {
+        const newNode = makeNode({ position: 'invariant', signature: 'number' })
+        expect(classifyChange(change, oldNode, newNode)).toBe('major')
+      }
+    }
   })
 
   it('type change in output position → major', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ position: 'output', signature: 'string' })
-    const newNode = makeNode({ position: 'output', signature: 'number' })
-    expect(classifyChange(change, oldNode, newNode)).toBe('major')
+    {
+      const oldNode = makeNode({ position: 'output', signature: 'string' })
+      {
+        const newNode = makeNode({ position: 'output', signature: 'number' })
+        expect(classifyChange(change, oldNode, newNode)).toBe('major')
+      }
+    }
   })
 
   it('type change in input position → major', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ position: 'input', signature: 'string' })
-    const newNode = makeNode({ position: 'input', signature: 'number' })
-    expect(classifyChange(change, oldNode, newNode)).toBe('major')
+    {
+      const oldNode = makeNode({ position: 'input', signature: 'string' })
+      {
+        const newNode = makeNode({ position: 'input', signature: 'number' })
+        expect(classifyChange(change, oldNode, newNode)).toBe('major')
+      }
+    }
   })
 
   it('readonly added to mutable property → major', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ modifiers: { readonly: false } })
-    const newNode = makeNode({ modifiers: { readonly: true } })
-    expect(classifyChange(change, oldNode, newNode)).toBe('major')
+    {
+      const oldNode = makeNode({ modifiers: { readonly: false } })
+      {
+        const newNode = makeNode({ modifiers: { readonly: true } })
+        expect(classifyChange(change, oldNode, newNode)).toBe('major')
+      }
+    }
   })
 
   it('readonly removed (type unchanged) → minor', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ modifiers: { readonly: true }, typeId: 'same' })
-    const newNode = makeNode({ modifiers: { readonly: false }, typeId: 'same' })
-    expect(classifyChange(change, oldNode, newNode)).toBe('minor')
+    {
+      const oldNode = makeNode({ modifiers: { readonly: true }, typeId: 'same' })
+      {
+        const newNode = makeNode({ modifiers: { readonly: false }, typeId: 'same' })
+        expect(classifyChange(change, oldNode, newNode)).toBe('minor')
+      }
+    }
   })
 
   it('readonly removed AND type changed → major (not short-circuited to minor)', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ modifiers: { readonly: true }, typeId: 'aaa', position: 'invariant', signature: 'string' })
-    const newNode = makeNode({ modifiers: { readonly: false }, typeId: 'bbb', position: 'invariant', signature: 'number' })
-    expect(classifyChange(change, oldNode, newNode)).toBe('major')
+    {
+      const oldNode = makeNode({ modifiers: { readonly: true }, typeId: 'aaa', position: 'invariant', signature: 'string' })
+      {
+        const newNode = makeNode({ modifiers: { readonly: false }, typeId: 'bbb', position: 'invariant', signature: 'number' })
+        expect(classifyChange(change, oldNode, newNode)).toBe('major')
+      }
+    }
   })
 
   it('rest parameter added → minor (non-breaking for existing callers)', () => {
-    const change = makeChange({ kind: 'added' })
-    const newNode = makeNode({ kind: 'parameter', position: 'input', modifiers: { isRest: true } })
+    const change = makeChange({ kind: 'added' }),
+      newNode = makeNode({ kind: 'parameter', position: 'input', modifiers: { isRest: true } })
     expect(classifyChange(change, undefined, newNode)).toBe('minor')
   })
 
   it('making optional property required → major', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ kind: 'property', position: 'invariant', modifiers: { optional: true } })
-    const newNode = makeNode({ kind: 'property', position: 'invariant', modifiers: { optional: false } })
-    expect(classifyChange(change, oldNode, newNode)).toBe('major')
+    {
+      const oldNode = makeNode({ kind: 'property', position: 'invariant', modifiers: { optional: true } })
+      {
+        const newNode = makeNode({ kind: 'property', position: 'invariant', modifiers: { optional: false } })
+        expect(classifyChange(change, oldNode, newNode)).toBe('major')
+      }
+    }
   })
 
   it('making optional property required includes reason about optionality', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ kind: 'property', position: 'output', modifiers: { optional: true }, typeId: 'same' })
-    const newNode = makeNode({ kind: 'property', position: 'output', modifiers: { optional: false }, typeId: 'same' })
-    classifyChange(change, oldNode, newNode)
-    expect(change.reason).toContain('required')
+    {
+      const oldNode = makeNode({ kind: 'property', position: 'output', modifiers: { optional: true }, typeId: 'same' })
+      {
+        const newNode = makeNode({ kind: 'property', position: 'output', modifiers: { optional: false }, typeId: 'same' })
+        classifyChange(change, oldNode, newNode)
+        expect(change.reason).toContain('required')
+      }
+    }
   })
 
   it('defaults to major for changed with no nodes (conservative fallback)', () => {
@@ -153,37 +193,57 @@ describe('classifyChange', () => {
 
   it('abstract added → major (breaks instantiation)', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ kind: 'class', position: 'invariant', modifiers: { abstract: false }, typeId: 'same' })
-    const newNode = makeNode({ kind: 'class', position: 'invariant', modifiers: { abstract: true }, typeId: 'same' })
-    expect(classifyChange(change, oldNode, newNode)).toBe('major')
+    {
+      const oldNode = makeNode({ kind: 'class', position: 'invariant', modifiers: { abstract: false }, typeId: 'same' })
+      {
+        const newNode = makeNode({ kind: 'class', position: 'invariant', modifiers: { abstract: true }, typeId: 'same' })
+        expect(classifyChange(change, oldNode, newNode)).toBe('major')
+      }
+    }
   })
 
   it('abstract removed (type unchanged) → minor (additive)', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ kind: 'class', position: 'invariant', modifiers: { abstract: true }, typeId: 'same' })
-    const newNode = makeNode({ kind: 'class', position: 'invariant', modifiers: { abstract: false }, typeId: 'same' })
-    expect(classifyChange(change, oldNode, newNode)).toBe('minor')
+    {
+      const oldNode = makeNode({ kind: 'class', position: 'invariant', modifiers: { abstract: true }, typeId: 'same' })
+      {
+        const newNode = makeNode({ kind: 'class', position: 'invariant', modifiers: { abstract: false }, typeId: 'same' })
+        expect(classifyChange(change, oldNode, newNode)).toBe('minor')
+      }
+    }
   })
 
   it('abstract removed AND type changed → major', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ kind: 'class', position: 'invariant', modifiers: { abstract: true }, typeId: 'aaa' })
-    const newNode = makeNode({ kind: 'class', position: 'invariant', modifiers: { abstract: false }, typeId: 'bbb' })
-    expect(classifyChange(change, oldNode, newNode)).toBe('major')
+    {
+      const oldNode = makeNode({ kind: 'class', position: 'invariant', modifiers: { abstract: true }, typeId: 'aaa' })
+      {
+        const newNode = makeNode({ kind: 'class', position: 'invariant', modifiers: { abstract: false }, typeId: 'bbb' })
+        expect(classifyChange(change, oldNode, newNode)).toBe('major')
+      }
+    }
   })
 
   it('visibility relaxed protected → public (type unchanged) → minor', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ kind: 'method', position: 'invariant', modifiers: { visibility: 'protected' }, typeId: 'same' })
-    const newNode = makeNode({ kind: 'method', position: 'invariant', modifiers: { visibility: 'public' }, typeId: 'same' })
-    expect(classifyChange(change, oldNode, newNode)).toBe('minor')
+    {
+      const oldNode = makeNode({ kind: 'method', position: 'invariant', modifiers: { visibility: 'protected' }, typeId: 'same' })
+      {
+        const newNode = makeNode({ kind: 'method', position: 'invariant', modifiers: { visibility: 'public' }, typeId: 'same' })
+        expect(classifyChange(change, oldNode, newNode)).toBe('minor')
+      }
+    }
   })
 
   it('visibility restricted public → protected → major', () => {
     const change = makeChange({ kind: 'changed' })
-    const oldNode = makeNode({ kind: 'method', position: 'invariant', modifiers: { visibility: 'public' }, typeId: 'same' })
-    const newNode = makeNode({ kind: 'method', position: 'invariant', modifiers: { visibility: 'protected' }, typeId: 'same' })
-    expect(classifyChange(change, oldNode, newNode)).toBe('major')
+    {
+      const oldNode = makeNode({ kind: 'method', position: 'invariant', modifiers: { visibility: 'public' }, typeId: 'same' })
+      {
+        const newNode = makeNode({ kind: 'method', position: 'invariant', modifiers: { visibility: 'protected' }, typeId: 'same' })
+        expect(classifyChange(change, oldNode, newNode)).toBe('major')
+      }
+    }
   })
 
   it('@deprecated changed (not removed) stays major', () => {
@@ -197,83 +257,83 @@ describe('classifyChange', () => {
   })
 
   it('enum member removed → major', () => {
-    const change = makeChange({ kind: 'removed' })
-    const oldNode = makeNode({ kind: 'const' })
+    const change = makeChange({ kind: 'removed' }),
+      oldNode = makeNode({ kind: 'const' })
     expect(classifyChange(change, oldNode)).toBe('major')
   })
 
   it('enum member added → minor', () => {
-    const change = makeChange({ kind: 'added' })
-    const newNode = makeNode({ kind: 'const' })
+    const change = makeChange({ kind: 'added' }),
+      newNode = makeNode({ kind: 'const' })
     expect(classifyChange(change, undefined, newNode)).toBe('minor')
   })
 })
 
 describe('type-parameter classification', () => {
   it('classifies added type parameter with default as minor', () => {
-    const change = makeChange({ kind: 'added' })
-    const newNode = makeNode({
-      kind: 'type-parameter',
-      position: 'input',
-      modifiers: { hasDefault: true },
-    })
+    const change = makeChange({ kind: 'added' }),
+      newNode = makeNode({
+        kind: 'type-parameter',
+        position: 'input',
+        modifiers: { hasDefault: true },
+      })
     expect(classifyChange(change, undefined, newNode)).toBe('minor')
   })
 
   // parentKind-aware: adding type params to functions is always minor (TS infers them)
   it('classifies added type parameter on function as minor', () => {
-    const change = makeChange({ kind: 'added', parentKind: 'function' })
-    const newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
+    const change = makeChange({ kind: 'added', parentKind: 'function' }),
+      newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
     expect(classifyChange(change, undefined, newNode)).toBe('minor')
   })
 
   it('classifies added type parameter on method as minor', () => {
-    const change = makeChange({ kind: 'added', parentKind: 'method' })
-    const newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
+    const change = makeChange({ kind: 'added', parentKind: 'method' }),
+      newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
     expect(classifyChange(change, undefined, newNode)).toBe('minor')
   })
 
   it('classifies added type parameter on class as major (used as type annotation)', () => {
-    const change = makeChange({ kind: 'added', parentKind: 'class' })
-    const newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
+    const change = makeChange({ kind: 'added', parentKind: 'class' }),
+      newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
     expect(classifyChange(change, undefined, newNode)).toBe('major')
   })
 
   it('classifies added type parameter on const (function-typed) as minor', () => {
-    const change = makeChange({ kind: 'added', parentKind: 'const' })
-    const newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
+    const change = makeChange({ kind: 'added', parentKind: 'const' }),
+      newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
     expect(classifyChange(change, undefined, newNode)).toBe('minor')
   })
 
   // Adding type params to types/interfaces IS breaking — consumers must provide them
   it('classifies added type parameter on interface as major', () => {
-    const change = makeChange({ kind: 'added', parentKind: 'interface' })
-    const newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
+    const change = makeChange({ kind: 'added', parentKind: 'interface' }),
+      newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
     expect(classifyChange(change, undefined, newNode)).toBe('major')
   })
 
   it('classifies added type parameter on type-alias as major', () => {
-    const change = makeChange({ kind: 'added', parentKind: 'type-alias' })
-    const newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
+    const change = makeChange({ kind: 'added', parentKind: 'type-alias' }),
+      newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
     expect(classifyChange(change, undefined, newNode)).toBe('major')
   })
 
   it('classifies added type parameter on namespace as major', () => {
-    const change = makeChange({ kind: 'added', parentKind: 'namespace' })
-    const newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
+    const change = makeChange({ kind: 'added', parentKind: 'namespace' }),
+      newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
     expect(classifyChange(change, undefined, newNode)).toBe('major')
   })
 
   it('classifies added type parameter with no parentKind as major (conservative)', () => {
-    const change = makeChange({ kind: 'added' })
-    const newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
+    const change = makeChange({ kind: 'added' }),
+      newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: {} })
     expect(classifyChange(change, undefined, newNode)).toBe('major')
   })
 
   // Type param with default is always minor regardless of parent
   it('classifies added type parameter with default on interface as minor', () => {
-    const change = makeChange({ kind: 'added', parentKind: 'interface' })
-    const newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: { hasDefault: true } })
+    const change = makeChange({ kind: 'added', parentKind: 'interface' }),
+      newNode = makeNode({ kind: 'type-parameter', position: 'input', modifiers: { hasDefault: true } })
     expect(classifyChange(change, undefined, newNode)).toBe('minor')
   })
 })
@@ -330,8 +390,8 @@ describe('classifyChanges', () => {
       makeChange({ kind: 'added', semver: 'minor' }),
       makeChange({ kind: 'removed', semver: 'major' }),
       makeChange({ kind: 'changed', semver: 'patch' }),
-    ]
-    const result = classifyChanges(changes)
+    ],
+      result = classifyChanges(changes)
     expect(result.actualSemver).toBe('major')
   })
 
@@ -402,56 +462,72 @@ describe('breaking change reasons', () => {
   })
 
   it('omits reason for added required parameter', () => {
-    const change: Change = { kind: 'added', path: 'foo.bar', semver: 'patch', description: '' }
-    const newNode = makeNode({ name: 'bar', kind: 'parameter', position: 'input' })
+    const change: Change = { kind: 'added', path: 'foo.bar', semver: 'patch', description: '' },
+      newNode = makeNode({ name: 'bar', kind: 'parameter', position: 'input' })
     classifyChange(change, undefined, newNode)
     expect(change.reason).toBeUndefined()
   })
 
   it('omits reason for added required type parameter', () => {
-    const change: Change = { kind: 'added', path: 'foo.T', semver: 'patch', description: '' }
-    const newNode = makeNode({ name: 'T', kind: 'type-parameter', position: 'input' })
+    const change: Change = { kind: 'added', path: 'foo.T', semver: 'patch', description: '' },
+      newNode = makeNode({ name: 'T', kind: 'type-parameter', position: 'input' })
     classifyChange(change, undefined, newNode)
     expect(change.reason).toBeUndefined()
   })
 
   it('omits reason for added required property', () => {
-    const change: Change = { kind: 'added', path: 'foo.prop', semver: 'patch', description: '' }
-    const newNode = makeNode({ name: 'prop', kind: 'property', position: 'input' })
+    const change: Change = { kind: 'added', path: 'foo.prop', semver: 'patch', description: '' },
+      newNode = makeNode({ name: 'prop', kind: 'property', position: 'input' })
     classifyChange(change, undefined, newNode)
     expect(change.reason).toBeUndefined()
   })
 
   it('adds reason for making readonly', () => {
     const change: Change = { kind: 'changed', path: 'foo.prop', semver: 'patch', description: '' }
-    const oldNode = makeNode({ modifiers: { readonly: false } })
-    const newNode = makeNode({ modifiers: { readonly: true } })
-    classifyChange(change, oldNode, newNode)
-    expect(change.reason).toContain('readonly')
+    {
+      const oldNode = makeNode({ modifiers: { readonly: false } })
+      {
+        const newNode = makeNode({ modifiers: { readonly: true } })
+        classifyChange(change, oldNode, newNode)
+        expect(change.reason).toContain('readonly')
+      }
+    }
   })
 
   it('omits reason for invariant position change', () => {
     const change: Change = { kind: 'changed', path: 'foo', semver: 'patch', description: '' }
-    const oldNode = makeNode({ position: 'invariant', signature: 'string' })
-    const newNode = makeNode({ position: 'invariant', signature: 'number' })
-    classifyChange(change, oldNode, newNode)
-    expect(change.reason).toBeUndefined()
+    {
+      const oldNode = makeNode({ position: 'invariant', signature: 'string' })
+      {
+        const newNode = makeNode({ position: 'invariant', signature: 'number' })
+        classifyChange(change, oldNode, newNode)
+        expect(change.reason).toBeUndefined()
+      }
+    }
   })
 
   it('adds reason for output position change', () => {
     const change: Change = { kind: 'changed', path: 'foo', semver: 'patch', description: '' }
-    const oldNode = makeNode({ position: 'output', signature: 'string' })
-    const newNode = makeNode({ position: 'output', signature: 'number' })
-    classifyChange(change, oldNode, newNode)
-    expect(change.reason).toContain('Return type widened')
+    {
+      const oldNode = makeNode({ position: 'output', signature: 'string' })
+      {
+        const newNode = makeNode({ position: 'output', signature: 'number' })
+        classifyChange(change, oldNode, newNode)
+        expect(change.reason).toContain('Return type widened')
+      }
+    }
   })
 
   it('adds reason for input position change', () => {
     const change: Change = { kind: 'changed', path: 'foo', semver: 'patch', description: '' }
-    const oldNode = makeNode({ position: 'input', signature: 'string' })
-    const newNode = makeNode({ position: 'input', signature: 'number' })
-    classifyChange(change, oldNode, newNode)
-    expect(change.reason).toContain('Input type narrowed')
+    {
+      const oldNode = makeNode({ position: 'input', signature: 'string' })
+      {
+        const newNode = makeNode({ position: 'input', signature: 'number' })
+        classifyChange(change, oldNode, newNode)
+        expect(change.reason).toContain('Input type narrowed')
+      }
+    }
   })
 
   it('sets downgrade reason when tag refinement downgrades to patch', () => {
@@ -478,12 +554,16 @@ it('respects tags when option is set', async () => {
     resolve(__dirname, 'fixtures/tsdoc-tags/new'),
     { respectTags: true },
   )
-  // internalApi removal should be patch (not major) because it was @internal
-  // betaApi removal should be minor (not major) because it was @beta
-  const internal = result.changes.find(c => c.path === 'internalApi')
-  const beta = result.changes.find(c => c.path === 'betaApi')
-  expect(internal).toBeDefined()
-  expect(internal!.semver).not.toBe('major')
-  expect(beta).toBeDefined()
-  expect(beta!.semver).toBe('minor')
+  {
+    // internalApi removal should be patch (not major) because it was @internal
+    // betaApi removal should be minor (not major) because it was @beta
+    const internal = result.changes.find(c => c.path === 'internalApi')
+    {
+      const beta = result.changes.find(c => c.path === 'betaApi')
+      expect(internal).toBeDefined()
+      expect(internal!.semver).not.toBe('major')
+      expect(beta).toBeDefined()
+      expect(beta!.semver).toBe('minor')
+    }
+  }
 })

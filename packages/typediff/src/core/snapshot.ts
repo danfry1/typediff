@@ -17,8 +17,8 @@ export interface ApiSnapshot {
 }
 
 export function createSnapshot(localPath: string, onWarn?: (msg: string) => void): ApiSnapshot {
-  const multi = resolveMultiEntry(localPath)
-  const entryPoints: Record<string, ApiTree> = {}
+  const entryPoints: Record<string, ApiTree> = {},
+    multi = resolveMultiEntry(localPath)
 
   for (const entry of multi.entries) {
     entryPoints[entry.entryPoint] = extractApiTree(entry.typesPath, {
@@ -51,70 +51,76 @@ export function loadSnapshot(
       `Snapshot file not found: "${filePath}". Run \`typediff snapshot <path> -o ${filePath}\` to create it.`
     )
   }
+  {
 
-  let obj: Record<string, unknown>
-  try {
-    obj = JSON.parse(raw) as Record<string, unknown>
-  } catch (err) {
-    throw new Error(
-      `Failed to parse snapshot file "${filePath}": ${err instanceof Error ? err.message : String(err)}`,
-      { cause: err },
-    )
-  }
-  if (obj.snapshotVersion !== 1) {
-    throw new Error(`Unsupported snapshot version: ${obj.snapshotVersion}. Expected 1.`)
-  }
-  if (!obj.entryPoints || typeof obj.entryPoints !== 'object' || Array.isArray(obj.entryPoints)) {
-    throw new Error(
-      `Invalid snapshot file "${filePath}": missing or malformed entryPoints field.`,
-    )
-  }
-  if (typeof obj.packageName !== 'string' || typeof obj.packageVersion !== 'string') {
-    throw new Error(
-      `Invalid snapshot file "${filePath}": missing packageName or packageVersion.`,
-    )
-  }
-  const entryKeys = Object.keys(obj.entryPoints as Record<string, unknown>)
-  if (entryKeys.length === 0) {
-    throw new Error(
-      `Invalid snapshot file "${filePath}": entryPoints must contain at least one entry point.`,
-    )
-  }
-  // Validate each entry point has a valid ApiTree structure
-  for (const [key, tree] of Object.entries(obj.entryPoints as Record<string, unknown>)) {
-    if (tree == null || typeof tree !== 'object' || !Array.isArray((tree as Record<string, unknown>).exports)) {
+    let obj: Record<string, unknown>
+    try {
+      obj = JSON.parse(raw) as Record<string, unknown>
+    } catch (err) {
       throw new Error(
-        `Invalid snapshot file "${filePath}": entry point "${key}" is missing or has a malformed exports array.`,
+        `Failed to parse snapshot file "${filePath}": ${err instanceof Error ? err.message : String(err)}`,
+        { cause: err },
       )
     }
-    const exports = (tree as Record<string, unknown>).exports as unknown[]
-    for (let i = 0; i < exports.length; i++) {
-      const node = exports[i] as Record<string, unknown> | null | undefined
-      if (
-        node == null ||
-        typeof node !== 'object' ||
-        typeof node.name !== 'string' ||
-        typeof node.kind !== 'string' ||
-        typeof node.signature !== 'string' ||
-        !Array.isArray(node.children) ||
-        node.modifiers == null ||
-        typeof node.modifiers !== 'object'
-      ) {
+    if (obj.snapshotVersion !== 1) {
+      throw new Error(`Unsupported snapshot version: ${obj.snapshotVersion}. Expected 1.`)
+    }
+    if (!obj.entryPoints || typeof obj.entryPoints !== 'object' || Array.isArray(obj.entryPoints)) {
+      throw new Error(
+        `Invalid snapshot file "${filePath}": missing or malformed entryPoints field.`,
+      )
+    }
+    if (typeof obj.packageName !== 'string' || typeof obj.packageVersion !== 'string') {
+      throw new Error(
+        `Invalid snapshot file "${filePath}": missing packageName or packageVersion.`,
+      )
+    }
+    const entryKeys = Object.keys(obj.entryPoints as Record<string, unknown>)
+    if (entryKeys.length === 0) {
+      throw new Error(
+        `Invalid snapshot file "${filePath}": entryPoints must contain at least one entry point.`,
+      )
+    }
+    // Validate each entry point has a valid ApiTree structure
+    for (const [key, tree] of Object.entries(obj.entryPoints as Record<string, unknown>)) {
+      if (tree == null || typeof tree !== 'object' || !Array.isArray((tree as Record<string, unknown>).exports)) {
         throw new Error(
-          `Invalid snapshot file "${filePath}": entry point "${key}" contains a malformed export node at index ${i}.`,
+          `Invalid snapshot file "${filePath}": entry point "${key}" is missing or has a malformed exports array.`,
         )
+      }
+      const exports = (tree as Record<string, unknown>).exports as unknown[]
+      for (let i = 0; i < exports.length; i++) {
+        const node = exports[i] as Record<string, unknown> | null | undefined
+        if (
+          node == null ||
+          typeof node !== 'object' ||
+          typeof node.name !== 'string' ||
+          typeof node.kind !== 'string' ||
+          typeof node.signature !== 'string' ||
+          !Array.isArray(node.children) ||
+          node.modifiers == null ||
+          typeof node.modifiers !== 'object'
+        ) {
+          throw new Error(
+            `Invalid snapshot file "${filePath}": entry point "${key}" contains a malformed export node at index ${i}.`,
+          )
+        }
+      }
+    }
+    {
+      const snapshot = obj as unknown as ApiSnapshot
+      {
+        const currentVersion = getVersion()
+        if (snapshot.typediffVersion && snapshot.typediffVersion !== currentVersion) {
+          onWarn?.(
+            `Snapshot created with typediff ${snapshot.typediffVersion}, ` +
+            `current version is ${currentVersion}. Results may include false positives.`
+          )
+        }
+        return snapshot
       }
     }
   }
-  const snapshot = obj as unknown as ApiSnapshot
-  const currentVersion = getVersion()
-  if (snapshot.typediffVersion && snapshot.typediffVersion !== currentVersion) {
-    onWarn?.(
-      `Snapshot created with typediff ${snapshot.typediffVersion}, ` +
-      `current version is ${currentVersion}. Results may include false positives.`
-    )
-  }
-  return snapshot
 }
 
 export function snapshotToApiTrees(snapshot: ApiSnapshot): Map<string, ApiTree> {
@@ -131,18 +137,22 @@ export function snapshotToApiTrees(snapshot: ApiSnapshot): Map<string, ApiTree> 
 export function synthesizeDtsFromTree(tree: ApiTree): { dtsPath: string; cleanup: () => void } {
   const dir = join(tmpdir(), `typediff-snapshot-synth-${randomUUID()}`)
   mkdirSync(dir, { recursive: true })
+  {
 
-  const lines: string[] = []
-  for (const node of tree.exports) {
-    lines.push(synthesizeExport(node))
-  }
+    const lines: string[] = []
+    for (const node of tree.exports) {
+      lines.push(synthesizeExport(node))
+    }
+    {
 
-  const dtsPath = join(dir, 'index.d.ts')
-  writeFileSync(dtsPath, lines.join('\n'))
+      const dtsPath = join(dir, 'index.d.ts')
+      writeFileSync(dtsPath, lines.join('\n'))
 
-  return {
-    dtsPath,
-    cleanup: () => rmSync(dir, { recursive: true, force: true }),
+      return {
+        dtsPath,
+        cleanup: () => rmSync(dir, { recursive: true, force: true }),
+      }
+    }
   }
 }
 
@@ -192,35 +202,39 @@ function synthesizeDefaultExport(node: ApiNode, typeParams: string): string {
 function synthesizeTypeParams(children: ApiNode[]): string {
   const typeParams = children.filter((c) => c.kind === 'type-parameter')
   if (typeParams.length === 0) return ''
+  {
 
-  const params = typeParams.map((tp) => {
-    let param = tp.name
-    // signature contains the constraint (e.g., "string" or "Record<string, unknown> = {}")
-    // Use indexOf to split on first ' = ' only, preserving defaults that contain ' = '
-    const eqIdx = tp.signature.indexOf(' = ')
-    const constraint = eqIdx === -1 ? tp.signature : tp.signature.slice(0, eqIdx)
-    const defaultType = eqIdx === -1 ? undefined : tp.signature.slice(eqIdx + 3)
-    if (constraint && constraint !== 'unknown') {
-      param += ` extends ${constraint}`
-    }
-    if (defaultType) {
-      param += ` = ${defaultType}`
-    }
-    return param
-  })
+    const params = typeParams.map((tp) => {
+      let param = tp.name
+      // signature contains the constraint (e.g., "string" or "Record<string, unknown> = {}")
+      // Use indexOf to split on first ' = ' only, preserving defaults that contain ' = '
+      const eqIdx = tp.signature.indexOf(' = ')
+      {
+        const constraint = eqIdx === -1 ? tp.signature : tp.signature.slice(0, eqIdx),
+          defaultType = eqIdx === -1 ? undefined : tp.signature.slice(eqIdx + 3)
+        if (constraint && constraint !== 'unknown') {
+          param += ` extends ${constraint}`
+        }
+        if (defaultType) {
+          param += ` = ${defaultType}`
+        }
+        return param
+      }
+    })
 
-  return `<${params.join(', ')}>`
+    return `<${params.join(', ')}>`
+  }
 }
 
 function synthesizeFunctionSig(node: ApiNode): string {
   const params = node.children
     .filter((c) => c.kind === 'parameter')
     .map((c) => {
-      const rest = c.modifiers.isRest ? '...' : ''
-      const opt = c.modifiers.optional ? '?' : ''
+      const opt = c.modifiers.optional ? '?' : '',
+        rest = c.modifiers.isRest ? '...' : ''
       return `${rest}${c.name}${opt}: ${c.signature}`
-    })
-  const ret = node.children.find((c) => c.kind === 'return-type')
+    }),
+    ret = node.children.find((c) => c.kind === 'return-type')
   return `(${params.join(', ')}): ${ret?.signature ?? 'void'}`
 }
 
@@ -230,7 +244,7 @@ function synthesizeEnum(node: ApiNode): string {
   }
   const members = node.children.map((c) => {
     // If the signature is a string/number literal, use it as the initializer
-    if (c.signature.startsWith('"') || c.signature.startsWith("'") || /^-?\d+$/.test(c.signature) || /^0x[\da-fA-F]+$/i.test(c.signature)) {
+    if (c.signature.startsWith('"') || c.signature.startsWith("'") || /^-?\d+$/u.test(c.signature) || /^0x[\da-fA-F]+$/iu.test(c.signature)) {
       return `${c.name} = ${c.signature}`
     }
     return c.name
@@ -249,8 +263,8 @@ function synthesizeMembers(children: ApiNode[]): string {
   return children
     .filter((c) => c.kind !== 'type-parameter')
     .map((c) => {
-      const ro = c.modifiers.readonly ? 'readonly ' : ''
-      const opt = c.modifiers.optional ? '?' : ''
+      const opt = c.modifiers.optional ? '?' : '',
+        ro = c.modifiers.readonly ? 'readonly ' : ''
 
       // Index signatures (e.g., [index:string])
       if (c.kind === 'property' && c.name.startsWith('[index:')) {
@@ -265,12 +279,14 @@ function synthesizeMembers(children: ApiNode[]): string {
       if (c.kind === 'method' && c.name.startsWith('[new')) {
         return `${replaceLastArrow(c.signature)};`
       }
-      const abs = c.modifiers.abstract ? 'abstract ' : ''
-      const vis = c.modifiers.visibility === 'protected' ? 'protected ' : ''
-      if (c.kind === 'method') {
-        return `${vis}${abs}${c.name}${synthesizeTypeParams(c.children)}${synthesizeFunctionSig(c)};`
+      {
+        const abs = c.modifiers.abstract ? 'abstract ' : '',
+          vis = c.modifiers.visibility === 'protected' ? 'protected ' : ''
+        if (c.kind === 'method') {
+          return `${vis}${abs}${c.name}${synthesizeTypeParams(c.children)}${synthesizeFunctionSig(c)};`
+        }
+        return `${vis}${abs}${ro}${c.name}${opt}: ${c.signature};`
       }
-      return `${vis}${abs}${ro}${c.name}${opt}: ${c.signature};`
     })
     .join(' ')
 }

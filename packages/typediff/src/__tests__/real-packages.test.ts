@@ -52,12 +52,14 @@ describe('real-world packages', () => {
     it('detects breaking changes — jose widens iv/tag from string to string|undefined', async () => {
       const result = await diff('jose', '5.2.0', '5.3.0')
       expect(result.claimedSemver).toBe('minor')
-      // jose 5.3.0 changes FlattenedJWE.iv, .tag and GeneralJWE.iv, .tag
-      // from `string` to `string | undefined` — breaking for consumers
-      // who read these as non-optional string properties.
-      const majors = result.changes.filter(c => c.semver === 'major')
-      expect(majors.length).toBeGreaterThan(0)
-      expect(majors.some(c => c.path.includes('iv'))).toBe(true)
+      {
+        // jose 5.3.0 changes FlattenedJWE.iv, .tag and GeneralJWE.iv, .tag
+        // from `string` to `string | undefined` — breaking for consumers
+        // who read these as non-optional string properties.
+        const majors = result.changes.filter(c => c.semver === 'major')
+        expect(majors.length).toBeGreaterThan(0)
+        expect(majors.some(c => c.path.includes('iv'))).toBe(true)
+      }
     }, 60_000)
   })
 
@@ -68,8 +70,10 @@ describe('real-world packages', () => {
       // vitest 2.1.0 restructures coverage config types and other options,
       // producing genuine type breaks (e.g., BaseCoverageOptions.enabled: boolean|undefined → undefined)
       expect(result.actualSemver).toBe('major')
-      const breaking = result.changes.filter(c => c.semver === 'major')
-      expect(breaking.length).toBeGreaterThan(0)
+      {
+        const breaking = result.changes.filter(c => c.semver === 'major')
+        expect(breaking.length).toBeGreaterThan(0)
+      }
     }, 120_000)
   })
 
@@ -88,18 +92,22 @@ describe('real-world packages', () => {
       const result = await diff('zod', '3.22.0', '3.23.0')
       expect(result.claimedSemver).toBe('minor')
       expect(result.actualSemver).toBe('major')
+      {
 
-      const breaking = result.changes.filter(c => c.semver === 'major')
-      // Must catch at least the known union widenings. The count is higher because
-      // invariant-position types are no longer falsely downgraded to minor.
-      expect(breaking.length).toBeGreaterThanOrEqual(1)
-      expect(breaking.length).toBeLessThanOrEqual(10)
+        const breaking = result.changes.filter(c => c.semver === 'major')
+        // Must catch at least the known union widenings. The count is higher because
+        // invariant-position types are no longer falsely downgraded to minor.
+        expect(breaking.length).toBeGreaterThanOrEqual(1)
+        expect(breaking.length).toBeLessThanOrEqual(10)
+        {
 
-      // superRefine overload splits: the refinement at the top-level export is
-      // no longer falsely downgraded for invariant-position types, so individual
-      // member changes inherit the top-level classification.
-      const superRefineChanges = result.changes.filter(c => c.path.includes('superRefine'))
-      expect(superRefineChanges.length).toBeGreaterThanOrEqual(0)
+          // superRefine overload splits: the refinement at the top-level export is
+          // no longer falsely downgraded for invariant-position types, so individual
+          // member changes inherit the top-level classification.
+          const superRefineChanges = result.changes.filter(c => c.path.includes('superRefine'))
+          expect(superRefineChanges.length).toBeGreaterThanOrEqual(0)
+        }
+      }
     }, 120_000)
   })
 
@@ -112,12 +120,14 @@ describe('real-world packages', () => {
       const result = await diff('typescript', '5.6.2', '5.7.2')
       expect(result.claimedSemver).toBe('minor')
       expect(result).toBeDefined()
+      {
 
-      // No symbol name instability false positives
-      const symbolFalsePositives = result.changes.filter(c =>
-        c.path.includes('__@') || c.path.includes('@iterator@') || c.path.includes('@unscopables@')
-      )
-      expect(symbolFalsePositives).toHaveLength(0)
+        // No symbol name instability false positives
+        const symbolFalsePositives = result.changes.filter(c =>
+          c.path.includes('__@') || c.path.includes('@iterator@') || c.path.includes('@unscopables@')
+        )
+        expect(symbolFalsePositives).toHaveLength(0)
+      }
     }, 180_000)
   })
 
@@ -127,13 +137,17 @@ describe('real-world packages', () => {
       // 0.x minor bump is treated as major per semver conventions
       expect(result.claimedSemver).toBe('major')
       expect(result.actualSemver).toBe('major')
+      {
 
-      const breaking = result.changes.filter(c => c.semver === 'major')
-      expect(breaking.length).toBeGreaterThanOrEqual(1)
+        const breaking = result.changes.filter(c => c.semver === 'major')
+        expect(breaking.length).toBeGreaterThanOrEqual(1)
+        {
 
-      // Column.onUpdateFn is output-position readonly — should NOT be breaking
-      const breakingPaths = breaking.map(c => c.path)
-      expect(breakingPaths).not.toContain('Column.onUpdateFn')
+          // Column.onUpdateFn is output-position readonly — should NOT be breaking
+          const breakingPaths = breaking.map(c => c.path)
+          expect(breakingPaths).not.toContain('Column.onUpdateFn')
+        }
+      }
     }, 300_000)
   })
 })

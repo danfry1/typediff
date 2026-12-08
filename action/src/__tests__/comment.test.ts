@@ -26,12 +26,14 @@ describe('formatComment', () => {
         claimedSemver: 'minor',
       }),
     ]
+    {
 
-    const comment = formatComment(results)
+      const comment = formatComment(results)
 
-    expect(comment).toContain('<!-- typediff-verify -->')
-    expect(comment).toContain('Verified')
-    expect(comment).toContain('my-lib')
+      expect(comment).toContain('<!-- typediff-verify -->')
+      expect(comment).toContain('Verified')
+      expect(comment).toContain('my-lib')
+    }
   })
 
   it('renders mismatched package with change details', () => {
@@ -52,13 +54,15 @@ describe('formatComment', () => {
         ],
       }),
     ]
+    {
 
-    const comment = formatComment(results)
+      const comment = formatComment(results)
 
-    expect(comment).toContain('<!-- typediff-verify -->')
-    expect(comment).toContain('Mismatch')
-    expect(comment).toContain('breaking-lib')
-    expect(comment).toContain('Removed method from public interface')
+      expect(comment).toContain('<!-- typediff-verify -->')
+      expect(comment).toContain('Mismatch')
+      expect(comment).toContain('breaking-lib')
+      expect(comment).toContain('Removed method from public interface')
+    }
   })
 
   it('escapes pipe characters in change descriptions for markdown tables', () => {
@@ -74,17 +78,20 @@ describe('formatComment', () => {
             kind: 'changed',
             path: 'MyType',
             semver: 'major',
-            description: "Type changed from 'a' | 'b' to 'c'",
+            description: "Type changed from 'a' | 'b' to 'c' (see C:\\temp)",
           },
         ],
       }),
     ]
+    {
 
-    const comment = formatComment(results)
+      const comment = formatComment(results)
 
-    // The pipe in the description should be escaped so it doesn't break the markdown table
-    expect(comment).toContain("'a' \\| 'b'")
-    expect(comment).not.toMatch(/\| 'a' \| 'b' \|/)
+      // Pipes and backslashes in the description are escaped so they don't break the markdown table.
+      expect(comment).toContain("'a' \\| 'b'")
+      expect(comment).toContain('C:\\\\temp')
+      expect(comment).not.toMatch(/\| 'a' \| 'b' \|/u)
+    }
   })
 
   it('renders mixed results with both verified and mismatched', () => {
@@ -108,13 +115,15 @@ describe('formatComment', () => {
         ],
       }),
     ]
+    {
 
-    const comment = formatComment(results)
+      const comment = formatComment(results)
 
-    expect(comment).toContain('good-lib')
-    expect(comment).toContain('bad-lib')
-    expect(comment).toContain('Verified')
-    expect(comment).toContain('Mismatch')
+      expect(comment).toContain('good-lib')
+      expect(comment).toContain('bad-lib')
+      expect(comment).toContain('Verified')
+      expect(comment).toContain('Mismatch')
+    }
   })
 })
 

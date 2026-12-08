@@ -41,114 +41,139 @@ export function checkCompatibility(
 
   // Phase 1: Extract type information from both versions
   const oldExports = getExportInfo(oldDtsPath, exportNames)
-  const newExports = getExportInfo(newDtsPath, exportNames)
-
-  // Initialize results — default to compatible
-  const results = new Map<string, CompatibilityResult>()
-  for (const name of exportNames) {
-    results.set(name, { newAssignableToOld: true, oldAssignableToNew: true })
-  }
-
-  // Phase 2: Serialize and compare strings
-  // Identical serialized types are structurally equivalent — skip compilation
-  const needsCheck: { name: string; oldStr: string; newStr: string }[] = []
-
-  for (const name of exportNames) {
-    const oldInfo = oldExports.get(name)
-    const newInfo = newExports.get(name)
-    if (!oldInfo || !newInfo) {
-      // Cannot resolve this export — assume incompatible to avoid false downgrades
-      results.set(name, { newAssignableToOld: false, oldAssignableToNew: false })
-      continue
+  {
+    const newExports = getExportInfo(newDtsPath, exportNames),
+      // Initialize results — default to compatible
+      results = new Map<string, CompatibilityResult>()
+    for (const name of exportNames) {
+      results.set(name, { newAssignableToOld: true, oldAssignableToNew: true })
     }
+    {
 
-    const oldStr = serializeType(oldInfo)
-    const newStr = serializeType(newInfo)
+      // Phase 2: Serialize and compare strings
+      // Identical serialized types are structurally equivalent — skip compilation
+      const needsCheck: { name: string; oldStr: string; newStr: string }[] = []
 
-    if (oldStr !== newStr) {
-      needsCheck.push({ name, oldStr, newStr })
-    }
-    // If strings match, the default { true, true } is correct
-  }
+      for (const name of exportNames) {
+        const oldInfo = oldExports.get(name)
+        {
+          const newInfo = newExports.get(name)
+          if (!oldInfo || !newInfo) {
+            // Cannot resolve this export — assume incompatible to avoid false downgrades
+            results.set(name, { newAssignableToOld: false, oldAssignableToNew: false })
+            continue
+          }
+          {
 
-  if (needsCheck.length === 0) return results
+            const oldStr = serializeType(oldInfo)
+            {
+              const newStr = serializeType(newInfo)
 
-  // Phase 3: Compile only the changed types
-  const dir = join(tmpdir(), `typediff-compat-${randomUUID()}`)
-  mkdirSync(dir, { recursive: true })
+              if (oldStr !== newStr) {
+                needsCheck.push({ name, oldStr, newStr })
+              }
+            }
+          }
+        }
+        // If strings match, the default { true, true } is correct
+      }
 
-  try {
-    const checkLines: string[] = []
-    checkLines.push(
-      `type AssertAssignable<T, U> = [T] extends [U] ? true : never;`,
-    )
-    checkLines.push('')
+      if (needsCheck.length === 0) return results
+      {
 
-    // Build a map from line number to { exportName, direction }
-    // so diagnostic matching is O(1) per diagnostic instead of O(n)
-    const lineMap = new Map<
-      number,
-      { name: string; direction: 'n2o' | 'o2n' }
-    >()
-    let hasSerializedNames = false
+        // Phase 3: Compile only the changed types
+        const dir = join(tmpdir(), `typediff-compat-${randomUUID()}`)
+        mkdirSync(dir, { recursive: true })
 
-    for (const { name, oldStr, newStr } of needsCheck) {
-      const sanitized = sanitize(name)
+        try {
+          const checkLines: string[] = []
+          checkLines.push(
+            `type AssertAssignable<T, U> = [T] extends [U] ? true : never;`,
+          )
+          checkLines.push('')
+          {
 
-      checkLines.push(`type __Old_${sanitized} = ${oldStr};`)
-      checkLines.push(`type __New_${sanitized} = ${newStr};`)
-      checkLines.push('')
+            // Build a map from line number to { exportName, direction }
+            // so diagnostic matching is O(1) per diagnostic instead of O(n)
+            const lineMap = new Map<
+              number,
+              { name: string; direction: 'n2o' | 'o2n' }
+            >()
+            let hasSerializedNames = false
 
-      checkLines.push(`// CHECK_NEW_TO_OLD_${name}`)
-      const n2oConstLine = checkLines.length
-      checkLines.push(
-        `const __verify_n2o_${sanitized}: AssertAssignable<__New_${sanitized}, __Old_${sanitized}> = true;`,
-      )
-      lineMap.set(n2oConstLine, { name, direction: 'n2o' })
+            for (const { name, oldStr, newStr } of needsCheck) {
+              const sanitized = sanitize(name)
 
-      checkLines.push(`// CHECK_OLD_TO_NEW_${name}`)
-      const o2nConstLine = checkLines.length
-      checkLines.push(
-        `const __verify_o2n_${sanitized}: AssertAssignable<__Old_${sanitized}, __New_${sanitized}> = true;`,
-      )
-      lineMap.set(o2nConstLine, { name, direction: 'o2n' })
+              checkLines.push(`type __Old_${sanitized} = ${oldStr};`)
+              checkLines.push(`type __New_${sanitized} = ${newStr};`)
+              checkLines.push('')
 
-      checkLines.push('')
-      hasSerializedNames = true
-    }
+              checkLines.push(`// CHECK_NEW_TO_OLD_${name}`)
+              {
+                const n2oConstLine = checkLines.length
+                checkLines.push(
+                  `const __verify_n2o_${sanitized}: AssertAssignable<__New_${sanitized}, __Old_${sanitized}> = true;`,
+                )
+                lineMap.set(n2oConstLine, { name, direction: 'n2o' })
 
-    if (!hasSerializedNames) return results
+                checkLines.push(`// CHECK_OLD_TO_NEW_${name}`)
+                {
+                  const o2nConstLine = checkLines.length
+                  checkLines.push(
+                    `const __verify_o2n_${sanitized}: AssertAssignable<__Old_${sanitized}, __New_${sanitized}> = true;`,
+                  )
+                  lineMap.set(o2nConstLine, { name, direction: 'o2n' })
 
-    const checkFilePath = join(dir, 'check.ts')
-    writeFileSync(checkFilePath, checkLines.join('\n'))
+                  checkLines.push('')
+                  hasSerializedNames = true
+                }
+              }
+            }
 
-    const program = ts.createProgram([checkFilePath], {
-      target: ts.ScriptTarget.ES2022,
-      strict: true,
-      noEmit: true,
-      skipLibCheck: true,
-    })
+            if (!hasSerializedNames) return results
+            {
 
-    const diagnostics = ts.getPreEmitDiagnostics(program)
+              const checkFilePath = join(dir, 'check.ts')
+              writeFileSync(checkFilePath, checkLines.join('\n'))
+              {
 
-    for (const diag of diagnostics) {
-      if (diag.file?.fileName !== checkFilePath) continue
-      if (diag.start === undefined) continue
+                const program = ts.createProgram([checkFilePath], {
+                  target: ts.ScriptTarget.ES2022,
+                  strict: true,
+                  noEmit: true,
+                  skipLibCheck: true,
+                })
+                {
 
-      const lineNum = diag.file.getLineAndCharacterOfPosition(diag.start).line
-      const entry = lineMap.get(lineNum)
-      if (!entry) continue
+                  const diagnostics = ts.getPreEmitDiagnostics(program)
 
-      if (entry.direction === 'n2o') {
-        results.get(entry.name)!.newAssignableToOld = false
-      } else {
-        results.get(entry.name)!.oldAssignableToNew = false
+                  for (const diag of diagnostics) {
+                    if (diag.file?.fileName !== checkFilePath) continue
+                    if (diag.start === undefined) continue
+
+                    const lineNum = diag.file.getLineAndCharacterOfPosition(diag.start).line
+                    {
+                      const entry = lineMap.get(lineNum)
+                      if (!entry) continue
+
+                      if (entry.direction === 'n2o') {
+                        results.get(entry.name)!.newAssignableToOld = false
+                      } else {
+                        results.get(entry.name)!.oldAssignableToNew = false
+                      }
+                    }
+                  }
+
+                  return results
+                }
+              }
+            }
+          }
+        } finally {
+          rmSync(dir, { recursive: true, force: true })
+        }
       }
     }
-
-    return results
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
   }
 }
 
@@ -167,64 +192,89 @@ function getExportInfo(
     noEmit: true,
     skipLibCheck: true,
   }
-  const program = ts.createProgram([dtsPath], compilerOptions, createResolvedHost(compilerOptions))
+  {
+    const program = ts.createProgram([dtsPath], compilerOptions, createResolvedHost(compilerOptions))
+    {
 
-  const checker = program.getTypeChecker()
-  const sourceFile = program.getSourceFile(dtsPath)
-  const result = new Map<string, ExportInfo>()
+      const checker = program.getTypeChecker()
+      {
+        const sourceFile = program.getSourceFile(dtsPath)
+        {
+          const result = new Map<string, ExportInfo>()
 
-  if (!sourceFile) return result
+          if (!sourceFile) return result
+          {
 
-  const moduleSymbol = checker.getSymbolAtLocation(sourceFile)
-  if (!moduleSymbol) return result
+            const moduleSymbol = checker.getSymbolAtLocation(sourceFile)
+            if (!moduleSymbol) return result
+            {
 
-  const moduleExports = checker.getExportsOfModule(moduleSymbol)
-  const exportMap = new Map<string, ts.Symbol>()
-  for (const sym of moduleExports) {
-    exportMap.set(sym.getName(), sym)
-  }
+              const moduleExports = checker.getExportsOfModule(moduleSymbol)
+              {
+                const exportMap = new Map<string, ts.Symbol>()
+                for (const sym of moduleExports) {
+                  exportMap.set(sym.getName(), sym)
+                }
 
-  // Handle export = — getExportsOfModule returns nothing for this pattern.
-  // The extractor normalizes it to a 'default' export, so look it up the same way.
-  if (moduleExports.length === 0) {
-    const exportEqualsSym = (moduleSymbol.exports as ReadonlyMap<ts.__String, ts.Symbol> | undefined)
-      ?.get('export=' as unknown as ts.__String)
-    if (exportEqualsSym) {
-      exportMap.set('default', exportEqualsSym)
+                // Handle export = — getExportsOfModule returns nothing for this pattern.
+                // The extractor normalizes it to a 'default' export, so look it up the same way.
+                if (moduleExports.length === 0) {
+                  const exportEqualsSym = (moduleSymbol.exports as ReadonlyMap<ts.__String, ts.Symbol> | undefined)
+                    ?.get('export=' as unknown as ts.__String)
+                  if (exportEqualsSym) {
+                    exportMap.set('default', exportEqualsSym)
+                  }
+                }
+
+                for (const name of exportNames) {
+                  const sym = exportMap.get(name)
+                  if (!sym) continue
+                  {
+
+                    const decls = sym.getDeclarations()
+                    if (!decls || decls.length === 0) continue
+                    {
+
+                      // Resolve through aliases (re-exports) to get the true symbol
+                      const resolved = (sym.flags & ts.SymbolFlags.Alias)
+                        ? checker.getAliasedSymbol(sym)
+                        : sym
+                      {
+
+                        const flags = resolved.flags
+                        {
+                          const isTypeOnly =
+                            ((flags & ts.SymbolFlags.Interface) !== 0 ||
+                              (flags & ts.SymbolFlags.TypeAlias) !== 0) &&
+                            (flags & ts.SymbolFlags.Variable) === 0 &&
+                            (flags & ts.SymbolFlags.Function) === 0 &&
+                            (flags & ts.SymbolFlags.Class) === 0
+                          {
+
+                            const resolvedDecls = resolved.getDeclarations()
+                            {
+                              const effectiveDecl = resolvedDecls?.[0] ?? decls[0],
+                                type = isTypeOnly
+                                  ? checker.getDeclaredTypeOfSymbol(resolved)
+                                  : checker.getTypeOfSymbolAtLocation(resolved, effectiveDecl)
+
+                              result.set(name, { type, symbol: resolved, checker })
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+
+                return result
+              }
+            }
+          }
+        }
+      }
     }
   }
-
-  for (const name of exportNames) {
-    const sym = exportMap.get(name)
-    if (!sym) continue
-
-    const decls = sym.getDeclarations()
-    if (!decls || decls.length === 0) continue
-
-    // Resolve through aliases (re-exports) to get the true symbol
-    const resolved = (sym.flags & ts.SymbolFlags.Alias)
-      ? checker.getAliasedSymbol(sym)
-      : sym
-
-    const flags = resolved.flags
-    const isTypeOnly =
-      ((flags & ts.SymbolFlags.Interface) !== 0 ||
-        (flags & ts.SymbolFlags.TypeAlias) !== 0) &&
-      (flags & ts.SymbolFlags.Variable) === 0 &&
-      (flags & ts.SymbolFlags.Function) === 0 &&
-      (flags & ts.SymbolFlags.Class) === 0
-
-    const resolvedDecls = resolved.getDeclarations()
-    const effectiveDecl = resolvedDecls?.[0] ?? decls[0]
-
-    const type = isTypeOnly
-      ? checker.getDeclaredTypeOfSymbol(resolved)
-      : checker.getTypeOfSymbolAtLocation(resolved, effectiveDecl)
-
-    result.set(name, { type, symbol: resolved, checker })
-  }
-
-  return result
 }
 
 /**
@@ -233,8 +283,8 @@ function getExportInfo(
  * this expands them to their structural form to avoid name collisions.
  */
 function serializeType(info: ExportInfo): string {
-  const { type, symbol, checker } = info
-  const flags = symbol.flags
+  const { type, symbol, checker } = info,
+    flags = symbol.flags
 
   if ((flags & ts.SymbolFlags.Interface) !== 0) {
     return serializeObjectType(type, checker)
@@ -290,95 +340,116 @@ function serializeExpandedType(
   }
 
   const properties = type.getProperties()
-  const callSignatures = type.getCallSignatures()
-  const constructSignatures = type.getConstructSignatures()
+  {
+    const callSignatures = type.getCallSignatures(),
+      constructSignatures = type.getConstructSignatures()
 
-  if (
-    properties.length > 0 ||
-    callSignatures.length > 0 ||
-    constructSignatures.length > 0
-  ) {
-    const sym = type.getSymbol()
-    if (sym) {
-      const symFlags = sym.flags
-      if (
-        (symFlags & ts.SymbolFlags.Interface) !== 0 ||
-        (symFlags & ts.SymbolFlags.Class) !== 0
-      ) {
-        return serializeObjectType(type, checker)
+    if (
+      properties.length > 0 ||
+      callSignatures.length > 0 ||
+      constructSignatures.length > 0
+    ) {
+      const sym = type.getSymbol()
+      if (sym) {
+        const symFlags = sym.flags
+        if (
+          (symFlags & ts.SymbolFlags.Interface) !== 0 ||
+          (symFlags & ts.SymbolFlags.Class) !== 0
+        ) {
+          return serializeObjectType(type, checker)
+        }
+      }
+
+      if (callSignatures.length > 0 && properties.length === 0) {
+        return serializeFunctionTypeFromSignatures(callSignatures, checker)
       }
     }
 
-    if (callSignatures.length > 0 && properties.length === 0) {
-      return serializeFunctionTypeFromSignatures(callSignatures, checker)
-    }
+    return checker.typeToString(
+      type,
+      undefined,
+      ts.TypeFormatFlags.NoTruncation,
+    )
   }
-
-  return checker.typeToString(
-    type,
-    undefined,
-    ts.TypeFormatFlags.NoTruncation,
-  )
 }
 
 function serializeObjectType(type: ts.Type, checker: ts.TypeChecker): string {
   const properties = type.getProperties()
-  const callSignatures = type.getCallSignatures()
-  const constructSignatures = type.getConstructSignatures()
+  {
+    const callSignatures = type.getCallSignatures(),
+      constructSignatures = type.getConstructSignatures(),
+      parts: string[] = []
 
-  const parts: string[] = []
+    for (const sig of callSignatures) {
+      parts.push(serializeCallSignature(sig, checker))
+    }
 
-  for (const sig of callSignatures) {
-    parts.push(serializeCallSignature(sig, checker))
-  }
+    for (const sig of constructSignatures) {
+      parts.push(`new ${serializeCallSignature(sig, checker)}`)
+    }
+    {
 
-  for (const sig of constructSignatures) {
-    parts.push(`new ${serializeCallSignature(sig, checker)}`)
-  }
-
-  // Include index signatures (e.g., [key: string]: unknown)
-  const indexInfos = checker.getIndexInfosOfType(type)
-  for (const info of indexInfos) {
-    const keyStr = checker.typeToString(info.keyType, undefined, ts.TypeFormatFlags.NoTruncation)
-    const valStr = checker.typeToString(info.type, undefined, ts.TypeFormatFlags.NoTruncation)
-    const ro = info.isReadonly ? 'readonly ' : ''
-    parts.push(`${ro}[key: ${keyStr}]: ${valStr}`)
-  }
-
-  for (const prop of properties) {
-    const decls = prop.getDeclarations()
-    if (!decls || decls.length === 0) continue
-
-    const propType = checker.getTypeOfSymbolAtLocation(prop, decls[0])
-    const propTypeStr = checker.typeToString(
-      propType,
-      undefined,
-      ts.TypeFormatFlags.NoTruncation,
-    )
-    const isOptional = (prop.flags & ts.SymbolFlags.Optional) !== 0
-    const isReadonly = decls.some((d) => {
-      if (ts.canHaveModifiers(d) && d.modifiers) {
-        return d.modifiers.some(
-          (m) => m.kind === ts.SyntaxKind.ReadonlyKeyword,
-        )
+      // Include index signatures (e.g., [key: string]: unknown)
+      const indexInfos = checker.getIndexInfosOfType(type)
+      for (const info of indexInfos) {
+        const keyStr = checker.typeToString(info.keyType, undefined, ts.TypeFormatFlags.NoTruncation),
+          ro = info.isReadonly ? 'readonly ' : '',
+          valStr = checker.typeToString(info.type, undefined, ts.TypeFormatFlags.NoTruncation)
+        parts.push(`${ro}[key: ${keyStr}]: ${valStr}`)
       }
-      // PropertySignature may not pass canHaveModifiers in all TS versions
-      if (ts.isPropertySignature(d) && d.modifiers) {
-        return d.modifiers.some(
-          (m) => m.kind === ts.SyntaxKind.ReadonlyKeyword,
-        )
+
+      for (const prop of properties) {
+        const decls = prop.getDeclarations()
+        if (!decls || decls.length === 0) continue
+        {
+
+          const propType = checker.getTypeOfSymbolAtLocation(prop, decls[0])
+          {
+            const propTypeStr = checker.typeToString(
+              propType,
+              undefined,
+              ts.TypeFormatFlags.NoTruncation,
+            )
+            {
+              const isOptional = (prop.flags & ts.SymbolFlags.Optional) !== 0
+              {
+                const isReadonly = decls.some((d) => {
+                  if (ts.canHaveModifiers(d) && d.modifiers) {
+                    return d.modifiers.some(
+                      (m) => m.kind === ts.SyntaxKind.ReadonlyKeyword,
+                    )
+                  }
+                  // PropertySignature may not pass canHaveModifiers in all TS versions
+                  if (ts.isPropertySignature(d) && d.modifiers) {
+                    return d.modifiers.some(
+                      (m) => m.kind === ts.SyntaxKind.ReadonlyKeyword,
+                    )
+                  }
+                  return false
+                })
+                {
+
+                  const prefix = isReadonly ? 'readonly ' : ''
+                  {
+                    const optMark = isOptional ? '?' : ''
+                    {
+                      const rawName = prop.getName()
+                      {
+                        const propName = needsQuoting(rawName) ? `"${rawName}"` : rawName
+                        parts.push(`${prefix}${propName}${optMark}: ${propTypeStr}`)
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
-      return false
-    })
 
-    const prefix = isReadonly ? 'readonly ' : ''
-    const optMark = isOptional ? '?' : ''
-    const rawName = prop.getName()
-    const propName = needsQuoting(rawName) ? `"${rawName}"` : rawName
-    parts.push(`${prefix}${propName}${optMark}: ${propTypeStr}`)
+      return `{ ${parts.join('; ')} }`
+    }
   }
-
-  return `{ ${parts.join('; ')} }`
 }
 
 function serializeFunctionType(
@@ -416,22 +487,23 @@ function serializeCallSignature(
   const params = sig.parameters.map((p) => {
     const decls = p.getDeclarations()
     if (!decls || decls.length === 0) return `${p.getName()}: any`
-    const paramType = checker.getTypeOfSymbolAtLocation(p, decls[0])
-    const paramTypeStr = checker.typeToString(
-      paramType,
+    {
+      const isOptional = (p.flags & ts.SymbolFlags.Optional) !== 0,
+        paramType = checker.getTypeOfSymbolAtLocation(p, decls[0]),
+        paramTypeStr = checker.typeToString(
+          paramType,
+          undefined,
+          ts.TypeFormatFlags.NoTruncation,
+        )
+      return `${p.getName()}${isOptional ? '?' : ''}: ${paramTypeStr}`
+    }
+  }),
+    returnType = sig.getReturnType(),
+    returnTypeStr = checker.typeToString(
+      returnType,
       undefined,
       ts.TypeFormatFlags.NoTruncation,
     )
-    const isOptional = (p.flags & ts.SymbolFlags.Optional) !== 0
-    return `${p.getName()}${isOptional ? '?' : ''}: ${paramTypeStr}`
-  })
-
-  const returnType = sig.getReturnType()
-  const returnTypeStr = checker.typeToString(
-    returnType,
-    undefined,
-    ts.TypeFormatFlags.NoTruncation,
-  )
 
   return `(${params.join(', ')}): ${returnTypeStr}`
 }
@@ -443,32 +515,33 @@ function serializeCallSignatureAsArrow(
   const params = sig.parameters.map((p) => {
     const decls = p.getDeclarations()
     if (!decls || decls.length === 0) return `${p.getName()}: any`
-    const paramType = checker.getTypeOfSymbolAtLocation(p, decls[0])
-    const paramTypeStr = checker.typeToString(
-      paramType,
+    {
+      const isOptional = (p.flags & ts.SymbolFlags.Optional) !== 0,
+        paramType = checker.getTypeOfSymbolAtLocation(p, decls[0]),
+        paramTypeStr = checker.typeToString(
+          paramType,
+          undefined,
+          ts.TypeFormatFlags.NoTruncation,
+        )
+      return `${p.getName()}${isOptional ? '?' : ''}: ${paramTypeStr}`
+    }
+  }),
+    returnType = sig.getReturnType(),
+    returnTypeStr = checker.typeToString(
+      returnType,
       undefined,
       ts.TypeFormatFlags.NoTruncation,
     )
-    const isOptional = (p.flags & ts.SymbolFlags.Optional) !== 0
-    return `${p.getName()}${isOptional ? '?' : ''}: ${paramTypeStr}`
-  })
-
-  const returnType = sig.getReturnType()
-  const returnTypeStr = checker.typeToString(
-    returnType,
-    undefined,
-    ts.TypeFormatFlags.NoTruncation,
-  )
 
   return `(${params.join(', ')}) => ${returnTypeStr}`
 }
 
 function needsQuoting(name: string): boolean {
-  return !/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(name)
+  return !/^[a-zA-Z_$][a-zA-Z0-9_$]*$/u.test(name)
 }
 
 function sanitize(name: string): string {
-  const base = name.replace(/[^a-zA-Z0-9_]/g, '_')
+  const base = name.replace(/[^a-zA-Z0-9_]/gu, '_')
   if (base !== name) {
     let hash = 0
     for (let i = 0; i < name.length; i++) {

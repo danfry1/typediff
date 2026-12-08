@@ -28,9 +28,9 @@ export function classifyChange(
   if (change.kind === 'added') {
     if (newNode) {
       const isPropertyOrParam =
-        newNode.kind === 'property' || newNode.kind === 'parameter' || newNode.kind === 'type-parameter'
-      const isRequired =
-        !newNode.modifiers.optional && !newNode.modifiers.hasDefault
+        newNode.kind === 'property' || newNode.kind === 'parameter' || newNode.kind === 'type-parameter',
+        isRequired =
+          !newNode.modifiers.optional && !newNode.modifiers.hasDefault
 
       if (isPropertyOrParam && isRequired) {
         // Adding a required property to an output-only type is non-breaking:
@@ -66,9 +66,9 @@ export function classifyChange(
 
   // change.kind === 'changed'
   if (oldNode && newNode) {
-    // Readonly changes
-    const wasReadonly = oldNode.modifiers.readonly ?? false
-    const isReadonly = newNode.modifiers.readonly ?? false
+    const isReadonly = newNode.modifiers.readonly ?? false,
+      // Readonly changes
+      wasReadonly = oldNode.modifiers.readonly ?? false
     if (!wasReadonly && isReadonly) {
       return markMajor(change, 'Making this readonly breaks code that assigns to it')
     }
@@ -80,56 +80,64 @@ export function classifyChange(
         return 'minor' // removing readonly grants write access
       }
     }
+    {
 
-    // Abstract removal: removing abstract is additive — consumers gain the ability
-    // to instantiate the class. Adding abstract is breaking.
-    const wasAbstract = oldNode.modifiers.abstract ?? false
-    const isAbstract = newNode.modifiers.abstract ?? false
-    if (!wasAbstract && isAbstract) {
-      return markMajor(change, 'Making this abstract breaks code that instantiates it')
-    }
-    if (wasAbstract && !isAbstract) {
-      if (oldNode.typeId === newNode.typeId) {
-        return 'minor' // removing abstract is additive
+      const isAbstract = newNode.modifiers.abstract ?? false,
+        // Abstract removal: removing abstract is additive — consumers gain the ability
+        // to instantiate the class. Adding abstract is breaking.
+        wasAbstract = oldNode.modifiers.abstract ?? false
+      if (!wasAbstract && isAbstract) {
+        return markMajor(change, 'Making this abstract breaks code that instantiates it')
       }
-    }
-
-    // Visibility relaxation: protected → public is non-breaking
-    const oldVis = oldNode.modifiers.visibility
-    const newVis = newNode.modifiers.visibility
-    if (oldVis === 'protected' && (newVis === 'public' || newVis === undefined)) {
-      if (oldNode.typeId === newNode.typeId) {
-        return 'minor' // relaxing visibility is additive
+      if (wasAbstract && !isAbstract) {
+        if (oldNode.typeId === newNode.typeId) {
+          return 'minor' // removing abstract is additive
+        }
       }
-    }
-    if ((oldVis === 'public' || oldVis === undefined) && newVis === 'protected') {
-      return markMajor(change, 'Restricting visibility breaks code that accesses this member')
-    }
+      {
 
-    // Optionality change: required → optional is relaxing, but only if the type didn't also change.
-    // x: string → x?: string is minor (relaxing), but x: string → x?: number is breaking.
-    const wasOptional = oldNode.modifiers.optional ?? false
-    const isOptional = newNode.modifiers.optional ?? false
-    if (!wasOptional && isOptional) {
-      if (oldNode.typeId === newNode.typeId) {
-        return 'minor'
+        const newVis = newNode.modifiers.visibility,
+          // Visibility relaxation: protected → public is non-breaking
+          oldVis = oldNode.modifiers.visibility
+        if (oldVis === 'protected' && (newVis === 'public' || newVis === undefined)) {
+          if (oldNode.typeId === newNode.typeId) {
+            return 'minor' // relaxing visibility is additive
+          }
+        }
+        if ((oldVis === 'public' || oldVis === undefined) && newVis === 'protected') {
+          return markMajor(change, 'Restricting visibility breaks code that accesses this member')
+        }
+        {
+
+          const isOptional = newNode.modifiers.optional ?? false,
+            // Optionality change: required → optional is relaxing, but only if the type didn't also change.
+            // x: string → x?: string is minor (relaxing), but x: string → x?: number is breaking.
+            wasOptional = oldNode.modifiers.optional ?? false
+          if (!wasOptional && isOptional) {
+            if (oldNode.typeId === newNode.typeId) {
+              return 'minor'
+            }
+            // Type also changed — fall through to position-based classification
+          }
+          if (wasOptional && !isOptional) {
+            return markMajor(change, 'Making this required breaks code that omits it')
+          }
+          {
+
+            // Position-based classification (conservative: all type changes are major)
+            const position = newNode.position ?? oldNode.position
+            if (position === 'invariant') {
+              return markMajor(change)
+            }
+            if (position === 'output') {
+              return markMajor(change, 'Return type widened — consumers may get unexpected values')
+            }
+            if (position === 'input') {
+              return markMajor(change, 'Input type narrowed — some existing values will be rejected')
+            }
+          }
+        }
       }
-      // Type also changed — fall through to position-based classification
-    }
-    if (wasOptional && !isOptional) {
-      return markMajor(change, 'Making this required breaks code that omits it')
-    }
-
-    // Position-based classification (conservative: all type changes are major)
-    const position = newNode.position ?? oldNode.position
-    if (position === 'invariant') {
-      return markMajor(change)
-    }
-    if (position === 'output') {
-      return markMajor(change, 'Return type widened — consumers may get unexpected values')
-    }
-    if (position === 'input') {
-      return markMajor(change, 'Input type narrowed — some existing values will be rejected')
     }
   }
 
@@ -169,43 +177,45 @@ export function deriveClaimedSemver(
   newVersion: string,
 ): SemverLevel {
   const oldParsed = semver.parse(oldVersion)
-  const newParsed = semver.parse(newVersion)
+  {
+    const newParsed = semver.parse(newVersion)
 
-  if (!oldParsed || !newParsed) {
-    return 'major' // unknown → assume worst case
-  }
+    if (!oldParsed || !newParsed) {
+      return 'major' // unknown → assume worst case
+    }
 
-  // Pre-release: if same major.minor.patch, treat as patch
-  if (
-    oldParsed.major === newParsed.major &&
-    oldParsed.minor === newParsed.minor &&
-    oldParsed.patch === newParsed.patch &&
-    (oldParsed.prerelease.length > 0 || newParsed.prerelease.length > 0)
-  ) {
-    return 'patch'
-  }
+    // Pre-release: if same major.minor.patch, treat as patch
+    if (
+      oldParsed.major === newParsed.major &&
+      oldParsed.minor === newParsed.minor &&
+      oldParsed.patch === newParsed.patch &&
+      (oldParsed.prerelease.length > 0 || newParsed.prerelease.length > 0)
+    ) {
+      return 'patch'
+    }
 
-  // 0.0.x → everything is potentially breaking
-  if (oldParsed.major === 0 && oldParsed.minor === 0) {
-    return 'major'
-  }
-
-  // 0.x → minor bump = breaking, patch bump = features
-  if (oldParsed.major === 0) {
-    if (newParsed.minor !== oldParsed.minor) {
+    // 0.0.x → everything is potentially breaking
+    if (oldParsed.major === 0 && oldParsed.minor === 0) {
       return 'major'
     }
-    return 'minor'
-  }
 
-  // Standard semver (>= 1.0.0)
-  if (newParsed.major !== oldParsed.major) {
-    return 'major'
+    // 0.x → minor bump = breaking, patch bump = features
+    if (oldParsed.major === 0) {
+      if (newParsed.minor !== oldParsed.minor) {
+        return 'major'
+      }
+      return 'minor'
+    }
+
+    // Standard semver (>= 1.0.0)
+    if (newParsed.major !== oldParsed.major) {
+      return 'major'
+    }
+    if (newParsed.minor !== oldParsed.minor) {
+      return 'minor'
+    }
+    return 'patch'
   }
-  if (newParsed.minor !== oldParsed.minor) {
-    return 'minor'
-  }
-  return 'patch'
 }
 
 /**

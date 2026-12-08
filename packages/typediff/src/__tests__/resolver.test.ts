@@ -73,11 +73,13 @@ describe('resolveLocal', () => {
     )
     mkdirSync(join(dir, 'dist'), { recursive: true })
     writeFileSync(join(dir, 'dist', 'index.d.ts'), 'export declare const x: number;')
+    {
 
-    const result = resolveLocal(dir)
-    expect(result.packageName).toBe('my-pkg')
-    expect(result.version).toBe('1.0.0')
-    expect(result.typesEntryPath).toBe(join(dir, 'dist', 'index.d.ts'))
+      const result = resolveLocal(dir)
+      expect(result.packageName).toBe('my-pkg')
+      expect(result.version).toBe('1.0.0')
+      expect(result.typesEntryPath).toBe(join(dir, 'dist', 'index.d.ts'))
+    }
   })
 
   it('falls back to "typings" field', () => {
@@ -92,11 +94,13 @@ describe('resolveLocal', () => {
     )
     mkdirSync(join(dir, 'typings'), { recursive: true })
     writeFileSync(join(dir, 'typings', 'main.d.ts'), 'export declare const y: string;')
+    {
 
-    const result = resolveLocal(dir)
-    expect(result.packageName).toBe('typings-pkg')
-    expect(result.version).toBe('2.0.0')
-    expect(result.typesEntryPath).toBe(join(dir, 'typings', 'main.d.ts'))
+      const result = resolveLocal(dir)
+      expect(result.packageName).toBe('typings-pkg')
+      expect(result.version).toBe('2.0.0')
+      expect(result.typesEntryPath).toBe(join(dir, 'typings', 'main.d.ts'))
+    }
   })
 
   it('falls back to index.d.ts', () => {
@@ -109,11 +113,13 @@ describe('resolveLocal', () => {
       }),
     )
     writeFileSync(join(dir, 'index.d.ts'), 'export declare const z: boolean;')
+    {
 
-    const result = resolveLocal(dir)
-    expect(result.packageName).toBe('fallback-pkg')
-    expect(result.version).toBe('0.1.0')
-    expect(result.typesEntryPath).toBe(join(dir, 'index.d.ts'))
+      const result = resolveLocal(dir)
+      expect(result.packageName).toBe('fallback-pkg')
+      expect(result.version).toBe('0.1.0')
+      expect(result.typesEntryPath).toBe(join(dir, 'index.d.ts'))
+    }
   })
 
   it('handles exports map with types condition', () => {
@@ -133,11 +139,13 @@ describe('resolveLocal', () => {
     )
     mkdirSync(join(dir, 'dist'), { recursive: true })
     writeFileSync(join(dir, 'dist', 'types.d.ts'), 'export declare const w: number;')
+    {
 
-    const result = resolveLocal(dir)
-    expect(result.packageName).toBe('exports-pkg')
-    expect(result.version).toBe('3.0.0')
-    expect(result.typesEntryPath).toBe(join(dir, 'dist', 'types.d.ts'))
+      const result = resolveLocal(dir)
+      expect(result.packageName).toBe('exports-pkg')
+      expect(result.version).toBe('3.0.0')
+      expect(result.typesEntryPath).toBe(join(dir, 'dist', 'types.d.ts'))
+    }
   })
 
   it('throws when no types found', () => {
@@ -168,9 +176,11 @@ describe('resolve (specifier parser)', () => {
       }),
     )
     writeFileSync(join(subdir, 'index.d.ts'), 'export declare const a: number;')
+    {
 
-    const result = await resolve(subdir)
-    expect(result.packageName).toBe('local-pkg')
+      const result = await resolve(subdir)
+      expect(result.packageName).toBe('local-pkg')
+    }
   })
 
   it('routes absolute path to local resolver', async () => {
@@ -184,10 +194,12 @@ describe('resolve (specifier parser)', () => {
       }),
     )
     writeFileSync(join(dir, 'index.d.ts'), 'export declare const b: string;')
+    {
 
-    const result = await resolve(dir)
-    expect(result.packageName).toBe('abs-pkg')
-    expect(result.version).toBe('2.0.0')
+      const result = await resolve(dir)
+      expect(result.packageName).toBe('abs-pkg')
+      expect(result.version).toBe('2.0.0')
+    }
   })
 
   // Network-dependent resolve tests moved to resolver-network.test.ts
@@ -218,13 +230,15 @@ describe('resolveMultiEntry', () => {
     )
     writeFileSync(join(dir, 'dist', 'index.d.ts'), 'export declare const x: number;')
     writeFileSync(join(dir, 'dist', 'utils.d.ts'), 'export declare function util(): void;')
+    {
 
-    const result = resolveMultiEntry(dir)
-    expect(result.packageName).toBe('multi-pkg')
-    expect(result.version).toBe('1.0.0')
-    expect(result.entries).toHaveLength(2)
-    expect(result.entries[0].entryPoint).toBe('.')
-    expect(result.entries[1].entryPoint).toBe('./utils')
+      const result = resolveMultiEntry(dir)
+      expect(result.packageName).toBe('multi-pkg')
+      expect(result.version).toBe('1.0.0')
+      expect(result.entries).toHaveLength(2)
+      expect(result.entries[0].entryPoint).toBe('.')
+      expect(result.entries[1].entryPoint).toBe('./utils')
+    }
   })
 
   it('falls back to single entry when no exports map', () => {
@@ -238,10 +252,12 @@ describe('resolveMultiEntry', () => {
       }),
     )
     writeFileSync(join(dir, 'index.d.ts'), 'export declare const y: string;')
+    {
 
-    const result = resolveMultiEntry(dir)
-    expect(result.entries).toHaveLength(1)
-    expect(result.entries[0].entryPoint).toBe('.')
+      const result = resolveMultiEntry(dir)
+      expect(result.entries).toHaveLength(1)
+      expect(result.entries[0].entryPoint).toBe('.')
+    }
   })
 
   it('skips exports entries without types condition', () => {
@@ -264,10 +280,12 @@ describe('resolveMultiEntry', () => {
       }),
     )
     writeFileSync(join(dir, 'dist', 'index.d.ts'), 'export declare const z: boolean;')
+    {
 
-    const result = resolveMultiEntry(dir)
-    expect(result.entries).toHaveLength(1)
-    expect(result.entries[0].entryPoint).toBe('.')
+      const result = resolveMultiEntry(dir)
+      expect(result.entries).toHaveLength(1)
+      expect(result.entries[0].entryPoint).toBe('.')
+    }
   })
 
   it('resolves .d.ts from JS-only string-valued exports entry', () => {
@@ -279,10 +297,12 @@ describe('resolveMultiEntry', () => {
       exports: { '.': './dist/index.js' },
     }))
     writeFileSync(join(dir, 'dist', 'index.d.ts'), 'export declare const x: string;')
+    {
 
-    const result = resolveLocal(dir)
-    expect(result.typesEntryPath).toContain('index.d.ts')
-    expect(result.packageName).toBe('js-only-exports')
+      const result = resolveLocal(dir)
+      expect(result.typesEntryPath).toContain('index.d.ts')
+      expect(result.packageName).toBe('js-only-exports')
+    }
   })
 
   it('resolves .d.ts from JS-only string-valued subpath exports', () => {
@@ -295,11 +315,13 @@ describe('resolveMultiEntry', () => {
     }))
     writeFileSync(join(dir, 'dist', 'index.d.ts'), 'export declare const x: string;')
     writeFileSync(join(dir, 'dist', 'utils.d.ts'), 'export declare function helper(): void;')
+    {
 
-    const result = resolveMultiEntry(dir)
-    expect(result.entries).toHaveLength(2)
-    expect(result.entries.some((e) => e.entryPoint === '.')).toBe(true)
-    expect(result.entries.some((e) => e.entryPoint === './utils')).toBe(true)
+      const result = resolveMultiEntry(dir)
+      expect(result.entries).toHaveLength(2)
+      expect(result.entries.some((e) => e.entryPoint === '.')).toBe(true)
+      expect(result.entries.some((e) => e.entryPoint === './utils')).toBe(true)
+    }
   })
 
   it('resolves subpaths from typesVersions when no exports map', () => {
@@ -314,12 +336,14 @@ describe('resolveMultiEntry', () => {
     writeFileSync(join(dir, 'index.d.ts'), 'export declare const main: string;')
     writeFileSync(join(dir, 'types', 'v4', 'utils.d.ts'), 'export declare function helper(): void;')
     writeFileSync(join(dir, 'types', 'v4', 'core.d.ts'), 'export declare class Engine {}')
+    {
 
-    const result = resolveMultiEntry(dir)
-    expect(result.entries.length).toBe(3)
-    expect(result.entries.some((e) => e.entryPoint === '.')).toBe(true)
-    expect(result.entries.some((e) => e.entryPoint === './utils')).toBe(true)
-    expect(result.entries.some((e) => e.entryPoint === './core')).toBe(true)
+      const result = resolveMultiEntry(dir)
+      expect(result.entries.length).toBe(3)
+      expect(result.entries.some((e) => e.entryPoint === '.')).toBe(true)
+      expect(result.entries.some((e) => e.entryPoint === './utils')).toBe(true)
+      expect(result.entries.some((e) => e.entryPoint === './core')).toBe(true)
+    }
   })
 
   it('selects the correct typesVersions range for the active TS version', () => {
@@ -338,12 +362,14 @@ describe('resolveMultiEntry', () => {
     writeFileSync(join(dir, 'index.d.ts'), 'export declare const main: string;')
     writeFileSync(join(dir, 'old', 'utils.d.ts'), 'export declare const old: string;')
     writeFileSync(join(dir, 'new', 'utils.d.ts'), 'export declare const latest: string;')
+    {
 
-    const result = resolveMultiEntry(dir)
-    // Current TS is 5.x, so >=4.8 should be selected
-    const utilsEntry = result.entries.find((e) => e.entryPoint === './utils')
-    expect(utilsEntry).toBeDefined()
-    expect(utilsEntry!.typesPath).toContain('new')
+      const result = resolveMultiEntry(dir),
+        // Current TS is 5.x, so >=4.8 should be selected
+        utilsEntry = result.entries.find((e) => e.entryPoint === './utils')
+      expect(utilsEntry).toBeDefined()
+      expect(utilsEntry!.typesPath).toContain('new')
+    }
   })
 
   it('expands typesVersions wildcard patterns', () => {
@@ -359,12 +385,14 @@ describe('resolveMultiEntry', () => {
     writeFileSync(join(dir, 'index.d.ts'), 'export declare const main: string;')
     writeFileSync(join(dir, 'types', 'utils', 'index.d.ts'), 'export declare function helper(): void;')
     writeFileSync(join(dir, 'types', 'core', 'index.d.ts'), 'export declare class Engine {}')
+    {
 
-    const result = resolveMultiEntry(dir)
-    expect(result.entries.length).toBe(3)
-    expect(result.entries.some((e) => e.entryPoint === '.')).toBe(true)
-    expect(result.entries.some((e) => e.entryPoint === './utils')).toBe(true)
-    expect(result.entries.some((e) => e.entryPoint === './core')).toBe(true)
+      const result = resolveMultiEntry(dir)
+      expect(result.entries.length).toBe(3)
+      expect(result.entries.some((e) => e.entryPoint === '.')).toBe(true)
+      expect(result.entries.some((e) => e.entryPoint === './utils')).toBe(true)
+      expect(result.entries.some((e) => e.entryPoint === './core')).toBe(true)
+    }
   })
 
   it('resolves conditional exports with JS-only import/require and adjacent .d.mts', () => {
@@ -377,9 +405,11 @@ describe('resolveMultiEntry', () => {
     }))
     writeFileSync(join(dir, 'dist', 'index.d.mts'), 'export declare const x: string;')
     writeFileSync(join(dir, 'dist', 'index.d.cts'), 'export declare const y: number;')
+    {
 
-    const result = resolveLocal(dir)
-    expect(result.typesEntryPath).toContain('index.d.mts')
+      const result = resolveLocal(dir)
+      expect(result.typesEntryPath).toContain('index.d.mts')
+    }
   })
 
   it('resolves typesVersions with fallback array (first file missing)', () => {
@@ -393,11 +423,15 @@ describe('resolveMultiEntry', () => {
     }))
     writeFileSync(join(dir, 'index.d.ts'), 'export declare const main: string;')
     writeFileSync(join(dir, 'types', 'fallback', 'utils.d.ts'), 'export declare function helper(): void;')
+    {
 
-    const result = resolveMultiEntry(dir)
-    expect(result.entries.some((e) => e.entryPoint === './utils')).toBe(true)
-    const utilsEntry = result.entries.find((e) => e.entryPoint === './utils')
-    expect(utilsEntry!.typesPath).toContain('fallback')
+      const result = resolveMultiEntry(dir)
+      expect(result.entries.some((e) => e.entryPoint === './utils')).toBe(true)
+      {
+        const utilsEntry = result.entries.find((e) => e.entryPoint === './utils')
+        expect(utilsEntry!.typesPath).toContain('fallback')
+      }
+    }
   })
 })
 
@@ -411,21 +445,25 @@ describe('resolveLocalAuto', () => {
   it('walks up directories to find package.json', () => {
     // Test the walk-up logic without hitting npm by using resolveLocal (sync, no network)
     const tmpBase = join(tmpdir(), `typediff-walkup-${Date.now()}`)
-    const nested = join(tmpBase, 'deeply', 'nested', 'dir')
-    mkdirSync(nested, { recursive: true })
-    writeFileSync(join(tmpBase, 'package.json'), JSON.stringify({
-      name: 'walkup-test-pkg',
-      version: '1.0.0',
-      types: './index.d.ts',
-    }))
-    writeFileSync(join(tmpBase, 'index.d.ts'), 'export declare const x: string;')
-    tempDirs.push(tmpBase)
+    {
+      const nested = join(tmpBase, 'deeply', 'nested', 'dir')
+      mkdirSync(nested, { recursive: true })
+      writeFileSync(join(tmpBase, 'package.json'), JSON.stringify({
+        name: 'walkup-test-pkg',
+        version: '1.0.0',
+        types: './index.d.ts',
+      }))
+      writeFileSync(join(tmpBase, 'index.d.ts'), 'export declare const x: string;')
+      tempDirs.push(tmpBase)
+      {
 
-    // resolveLocal walks up to find package.json — no network call
-    const result = resolveLocal(nested)
-    expect(result.packageName).toBe('walkup-test-pkg')
-    expect(result.version).toBe('1.0.0')
-    rmSync(tmpBase, { recursive: true, force: true })
+        // resolveLocal walks up to find package.json — no network call
+        const result = resolveLocal(nested)
+        expect(result.packageName).toBe('walkup-test-pkg')
+        expect(result.version).toBe('1.0.0')
+        rmSync(tmpBase, { recursive: true, force: true })
+      }
+    }
   })
 
   it('reads correct name and version from discovered package.json', () => {
@@ -438,11 +476,13 @@ describe('resolveLocalAuto', () => {
     }))
     writeFileSync(join(tmpBase, 'index.d.ts'), 'export declare const x: string;')
     tempDirs.push(tmpBase)
+    {
 
-    const result = resolveLocal(tmpBase)
-    expect(result.packageName).toBe('my-specific-pkg-name')
-    expect(result.version).toBe('3.5.7')
-    rmSync(tmpBase, { recursive: true, force: true })
+      const result = resolveLocal(tmpBase)
+      expect(result.packageName).toBe('my-specific-pkg-name')
+      expect(result.version).toBe('3.5.7')
+      rmSync(tmpBase, { recursive: true, force: true })
+    }
   })
 })
 
@@ -451,7 +491,7 @@ describe('error handling', () => {
 
   it('resolveLocal throws for a directory without package.json', () => {
     const dir = makeTempDir()
-    expect(() => resolveLocal(dir)).toThrow(/No package\.json found/)
+    expect(() => resolveLocal(dir)).toThrow(/No package\.json found/u)
   })
 })
 
@@ -512,14 +552,18 @@ registry=https://default.registry.io/`
 describe('parseAuthFromNpmrc', () => {
   it('parses _authToken', () => {
     const content = '//jfrog.mycompany.io/api/npm/npm-virtual/:_authToken=eyJhbGciOiJSUzI1NiJ9'
-    const auth = parseAuthFromNpmrc(content, 'jfrog.mycompany.io')
-    expect(auth).toEqual({ type: 'Bearer', token: 'eyJhbGciOiJSUzI1NiJ9' })
+    {
+      const auth = parseAuthFromNpmrc(content, 'jfrog.mycompany.io')
+      expect(auth).toEqual({ type: 'Bearer', token: 'eyJhbGciOiJSUzI1NiJ9' })
+    }
   })
 
   it('parses _auth (basic)', () => {
     const content = '//private.registry.io/:_auth=dXNlcjpwYXNz'
-    const auth = parseAuthFromNpmrc(content, 'private.registry.io')
-    expect(auth).toEqual({ type: 'Basic', token: 'dXNlcjpwYXNz' })
+    {
+      const auth = parseAuthFromNpmrc(content, 'private.registry.io')
+      expect(auth).toEqual({ type: 'Basic', token: 'dXNlcjpwYXNz' })
+    }
   })
 
   it('returns undefined for non-matching host', () => {
@@ -530,16 +574,20 @@ describe('parseAuthFromNpmrc', () => {
   it('prefers _authToken over _auth when both present', () => {
     const content = `//reg.io/:_authToken=bearer-token
 //reg.io/:_auth=basic-token`
-    const auth = parseAuthFromNpmrc(content, 'reg.io')
-    expect(auth).toEqual({ type: 'Bearer', token: 'bearer-token' })
+    {
+      const auth = parseAuthFromNpmrc(content, 'reg.io')
+      expect(auth).toEqual({ type: 'Bearer', token: 'bearer-token' })
+    }
   })
 
   it('handles complex JFrog .npmrc', () => {
     const content = `@mycompany:registry=https://mycompany.jfrog.io/artifactory/api/npm/npm-local/
 //mycompany.jfrog.io/artifactory/api/npm/npm-local/:_authToken=eyJ2ZXIiOiIyIn0.abc123
 always-auth=true`
-    const auth = parseAuthFromNpmrc(content, 'mycompany.jfrog.io')
-    expect(auth).toEqual({ type: 'Bearer', token: 'eyJ2ZXIiOiIyIn0.abc123' })
+    {
+      const auth = parseAuthFromNpmrc(content, 'mycompany.jfrog.io')
+      expect(auth).toEqual({ type: 'Bearer', token: 'eyJ2ZXIiOiIyIn0.abc123' })
+    }
   })
 })
 
@@ -562,21 +610,27 @@ describe('parseAuthFromNpmrc — host boundary matching', () => {
   it('matches path-scoped credentials for the correct repo', () => {
     const content = `//registry.example.com/repo-a/:_authToken=token-a
 //registry.example.com/repo-b/:_authToken=token-b`
-    const auth = parseAuthFromNpmrc(content, 'registry.example.com/repo-b')
-    expect(auth).toEqual({ type: 'Bearer', token: 'token-b' })
+    {
+      const auth = parseAuthFromNpmrc(content, 'registry.example.com/repo-b')
+      expect(auth).toEqual({ type: 'Bearer', token: 'token-b' })
+    }
   })
 
   it('prefers path-scoped match over host-only match', () => {
     const content = `//registry.example.com/:_authToken=host-token
 //registry.example.com/repo-b/:_authToken=path-token`
-    const auth = parseAuthFromNpmrc(content, 'registry.example.com/repo-b')
-    expect(auth).toEqual({ type: 'Bearer', token: 'path-token' })
+    {
+      const auth = parseAuthFromNpmrc(content, 'registry.example.com/repo-b')
+      expect(auth).toEqual({ type: 'Bearer', token: 'path-token' })
+    }
   })
 
   it('falls back to host-only match when no path match exists', () => {
     const content = `//registry.example.com/:_authToken=host-token`
-    const auth = parseAuthFromNpmrc(content, 'registry.example.com/repo-b')
-    expect(auth).toEqual({ type: 'Bearer', token: 'host-token' })
+    {
+      const auth = parseAuthFromNpmrc(content, 'registry.example.com/repo-b')
+      expect(auth).toEqual({ type: 'Bearer', token: 'host-token' })
+    }
   })
 })
 
@@ -613,8 +667,10 @@ describe('parseAuthFromNpmrc — malformed inputs', () => {
 
   it('handles token with special characters', () => {
     const content = '//reg.io/:_authToken=eyJ+/=abc123=='
-    const auth = parseAuthFromNpmrc(content, 'reg.io')
-    expect(auth).toEqual({ type: 'Bearer', token: 'eyJ+/=abc123==' })
+    {
+      const auth = parseAuthFromNpmrc(content, 'reg.io')
+      expect(auth).toEqual({ type: 'Bearer', token: 'eyJ+/=abc123==' })
+    }
   })
 })
 
