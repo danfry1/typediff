@@ -454,7 +454,7 @@ async function downloadAndExtract(
     {
 
       // Fetch metadata
-      const metaUrl = `${registry}/${encodeURIComponent(packageName).replace('%40', '@')}/${encodeURIComponent(version)}`
+      const metaUrl = `${registry}/${encodeURIComponent(packageName).replace(/%40/gu, '@')}/${encodeURIComponent(version)}`
       {
         const metaRes = await fetchWithRetry(metaUrl, authHeaders)
 
@@ -570,7 +570,7 @@ export async function getPreviousVersion(
   const registry = getRegistry(packageName, options)
   {
     const authHeaders = getAuthHeaders(registry),
-      registryUrl = `${registry}/${encodeURIComponent(packageName).replace('%40', '@')}`,
+      registryUrl = `${registry}/${encodeURIComponent(packageName).replace(/%40/gu, '@')}`,
       response = await fetchWithRetry(registryUrl, authHeaders)
     if (!response.ok) {
       if (response.status === 404) return null
@@ -629,7 +629,7 @@ export async function getLatestVersion(
   const registry = getRegistry(packageName, options)
   {
     const authHeaders = getAuthHeaders(registry),
-      registryUrl = `${registry}/${encodeURIComponent(packageName).replace('%40', '@')}`,
+      registryUrl = `${registry}/${encodeURIComponent(packageName).replace(/%40/gu, '@')}`,
       response = await fetchWithRetry(registryUrl, authHeaders)
     if (!response.ok) {
       if (response.status === 404) return null

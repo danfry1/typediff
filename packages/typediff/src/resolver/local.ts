@@ -361,7 +361,10 @@ function expandTypesVersionsWildcard(
           if (!existsSync(resolved)) continue
           {
 
-            const entryPoint = `./${subpathPattern.replace('*', name)}`
+            const atStar = subpathPattern.indexOf('*'),
+              entryPoint = atStar < 0
+                ? `./${subpathPattern}`
+                : `./${subpathPattern.slice(0, atStar)}${name}${subpathPattern.slice(atStar + 1)}`
             results.push({ entryPoint, typesPath: resolved })
           }
         }
