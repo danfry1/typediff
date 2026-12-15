@@ -1,6 +1,6 @@
 {
   "name": "typediff",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Verify semver accuracy by diffing TypeScript types between package versions",
   "type": "module",
   "sideEffects": false,
@@ -36,7 +36,7 @@
     "prepublishOnly": "bun run build && bun run lint && bun run typecheck"
   },
   "dependencies": {
-    "minimatch": "^11.0.10",
+    "minimatch": "^11.0.9",
     "semver": "^7.8.6",
     "typescript": "^5.7.0"
   },
