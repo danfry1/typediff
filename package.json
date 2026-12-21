@@ -16,7 +16,7 @@
   "author": "Daniel Fry",
   "license": "MIT",
   "devDependencies": {
-    "lefthook": "^2.1.4",
-    "oxlint": "^1.56.0"
+    "lefthook": "^2.3.3",
+    "oxlint": "^1.98.0"
   }
 }
