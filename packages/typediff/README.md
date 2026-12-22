@@ -177,12 +177,15 @@ on:
       - 'package.json'
       - 'package-lock.json'
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   verify-deps:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: danfry1/typediff@v1
+      - uses: danfry1/typediff@v0
 ```
 
 The action compares type definitions for every dependency changed in the PR, posts a comment summarizing the results, and fails the check if a "minor" or "patch" bump actually contains breaking type changes.
@@ -206,7 +209,7 @@ The action compares type definitions for every dependency changed in the PR, pos
 Use outputs in downstream steps:
 
 ```yaml
-- uses: danfry1/typediff@v1
+- uses: danfry1/typediff@v0
   id: typediff
 - run: echo "Result: ${{ steps.typediff.outputs.result }}"
 ```

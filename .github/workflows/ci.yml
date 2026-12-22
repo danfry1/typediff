@@ -10,6 +10,17 @@ permissions:
   contents: read
 
 jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+      - run: bun audit --audit-level=high
+
   quality:
     runs-on: ubuntu-latest
     steps:
@@ -18,16 +29,26 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          bun-version: latest
+          bun-version-file: package.json
+      # The Node version GitHub runs the action with.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
       - run: bun install --frozen-lockfile
 
       - name: Lint
         run: bun run lint
 
       - name: Build
+        run: bun run build
+
+      - name: The committed action bundle is up to date
         run: |
-          cd packages/typediff && bun run build
-          cd ../../action && bun run build
+          if [ -n "$(git status --porcelain -- action/dist-action)" ]; then
+            git status --short -- action/dist-action
+            echo "::error::Run 'bun run build' and commit action/dist-action"
+            exit 1
+          fi
 
       - name: Typecheck
         run: |
@@ -44,14 +65,11 @@ jobs:
       - name: Action Tests
         run: cd action && bun run test
 
-      - name: Bundle action
-        run: cd action && bun run bundle
-
       - name: Check package exports
         run: |
           cd packages/typediff
           npm pack --pack-destination /tmp
-          npx --yes @arethetypeswrong/cli /tmp/typediff-*.tgz --ignore-rules cjs-resolves-to-esm --ignore-rules no-resolution
+          npx --yes @arethetypeswrong/cli@0.18.6 /tmp/typediff-*.tgz --ignore-rules cjs-resolves-to-esm --ignore-rules no-resolution
 
   node-compat:
     runs-on: ubuntu-latest
@@ -64,7 +82,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          bun-version: latest
+          bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
@@ -84,7 +102,7 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          bun-version: latest
+          bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - name: Build
         run: cd packages/typediff && bun run build

@@ -1,64 +1,100 @@
+# Stages a tagged version on npm through OIDC trusted publishing, with provenance.
+# Nothing is installable until a maintainer approves it with 2FA. See RELEASING.md.
 name: Release
 
 on:
   push:
-    tags: ['v*']
-  workflow_dispatch:
+    tags: ["v*.*.*"]
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 jobs:
-  publish:
+  # Everything that runs dependency code happens here, with a read-only token.
+  # Only the packed tarball leaves this job.
+  build:
+    name: Check and pack
     runs-on: ubuntu-latest
-    if: github.repository == 'danfry1/typediff'
     timeout-minutes: 20
+    if: github.repository == 'danfry1/typediff'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          bun-version: latest
-
+          persist-credentials: false
+          # The whole history, to check the tagged commit is on main.
+          fetch-depth: 0
+      - name: Check the tag matches the package and is on main
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          version="$(node -p 'require("./packages/typediff/package.json").version')"
+          if [ "$TAG_NAME" != "v$version" ]; then
+            echo "::error::Tag $TAG_NAME does not match packages/typediff version $version"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $TAG_NAME is not on main"
+            exit 1
+          fi
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+          bun-version-file: package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
-          registry-url: https://registry.npmjs.org
-
-      - run: npm install -g npm@latest
-
+          package-manager-cache: false
+          node-version: 24.21.0
       - run: bun install --frozen-lockfile
-
-      - name: Typecheck
-        run: cd packages/typediff && bun run typecheck
-
-      - name: Test
-        run: cd packages/typediff && bun run vitest run --exclude='**/real-packages*' --exclude='**/resolver-network*'
-
-      - name: Build
-        run: |
-          cd packages/typediff && bun run build
-          cd ../../action && bun run build
-          cd ../../action && bun run bundle
-
-      - name: Commit action bundle to tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f action/dist-action
-          git commit -m "chore: build action bundle for release" --allow-empty
-          git tag -f ${{ github.ref_name }}
-          git push --force origin ${{ github.ref_name }}
-
-      - name: Publish to npm
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: cd packages/typediff && npm publish --provenance --access public --ignore-scripts
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v2.3.2
+      - run: bun audit --audit-level=high
+      - run: bun run lint
+      - run: bun run build
+      - name: The committed action bundle is up to date
+        run: test -z "$(git status --porcelain -- action/dist-action)"
+      - run: bun run typecheck
+      - run: bun run test
+      - run: mkdir -p package && npm pack ./packages/typediff --ignore-scripts --pack-destination package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          generate_release_notes: true
+          name: package
+          path: package/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  # Holds the publishing identity, so runs no project or dependency code: it
+  # stages the tarball from the build job with the npm that ships with Node.
+  publish:
+    name: Stage on npm
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: package
+      # Node 24.21.0 ships npm 11.19; staged publishing needs 11.15 or later.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: 24.21.0
+          registry-url: https://registry.npmjs.org
+      # New versions go to `next` and are promoted to `latest` by hand.
+      - run: npm stage publish ./package/*.tgz --access public --tag next
+      - run: echo "::notice::Version staged on npm. Approve it with 2FA (npm stage approve <id>, or on npmjs.com) to make it installable."
+
+  # Writes to the repository, so holds no publishing identity and runs only gh.
+  github-release:
+    name: Create the GitHub release
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: gh release create "$TAG_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

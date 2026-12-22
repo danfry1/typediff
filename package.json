@@ -3,11 +3,12 @@
   "private": true,
   "workspaces": ["packages/*", "action"],
   "type": "module",
+  "packageManager": "bun@1.3.14",
   "engines": {
     "node": ">=18"
   },
   "scripts": {
-    "build": "cd packages/typediff && bun run build && cd ../../action && bun run build",
+    "build": "cd packages/typediff && bun run build && cd ../../action && bun run build && bun run bundle",
     "test": "cd packages/typediff && bun run test && cd ../../action && bun run test",
     "typecheck": "cd packages/typediff && bun run typecheck && cd ../../action && bun run typecheck",
     "lint": "oxlint --deny-warnings packages/typediff/src action/src",

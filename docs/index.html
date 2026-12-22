@@ -309,12 +309,15 @@ npx typediff inspect ./dist --exit-code
       <span class="c-str">- 'package.json'</span>
       <span class="c-str">- 'package-lock.json'</span>
 
+<span class="c-kw">permissions:</span>
+  <span class="c-kw">contents:</span> <span class="c-str">read</span>
+  <span class="c-kw">pull-requests:</span> <span class="c-str">write</span>
+
 <span class="c-kw">jobs:</span>
   <span class="c-kw">verify-deps:</span>
     <span class="c-kw">runs-on:</span> <span class="c-str">ubuntu-latest</span>
     <span class="c-kw">steps:</span>
-      <span class="c-str">- uses: actions/checkout@v4</span>
-      <span class="c-str">- uses: danfry1/typediff@v1</span></code></pre>
+      <span class="c-str">- uses: danfry1/typediff@v0</span></code></pre>
           </div>
 
           <div class="action-inputs">

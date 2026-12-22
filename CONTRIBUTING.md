@@ -26,7 +26,9 @@ packages/typediff/     # Published npm package
   src/core/            # Extraction, diffing, classification, compatibility
   src/cli/             # CLI commands, formatters, spinner
   src/resolver/        # npm and local package resolution
-action/                # GitHub Action for verifying dependency PRs
+action.yml             # GitHub Action definition
+action/                # GitHub Action source
+  dist-action/         # Committed bundle that GitHub runs
 ```
 
 ## Development
@@ -71,4 +73,5 @@ The core pipeline: **extract** → **diff** → **classify** → **refine** → 
 - Keep PRs focused on a single concern
 - Add tests for new behavior
 - Run `bun run typecheck` before submitting
+- Run `bun run build` and commit `action/dist-action`: GitHub runs the action from that bundle, and CI fails if it is out of date
 - Real-world package tests run on `main` — if your change affects classification, verify locally

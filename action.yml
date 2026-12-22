@@ -23,5 +23,5 @@ branding:
   icon: 'check-circle'
   color: 'blue'
 runs:
-  using: 'node20'
-  main: 'dist-action/index.js'
+  using: 'node24'
+  main: 'action/dist-action/index.js'

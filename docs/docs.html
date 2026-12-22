@@ -354,12 +354,15 @@ on:
       - 'package.json'
       - 'package-lock.json'
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   verify-deps:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: danfry1/typediff@v1</code></pre>
+      - uses: danfry1/typediff@v0</code></pre>
 
           <h3>Action Inputs</h3>
 
@@ -395,7 +398,7 @@ jobs:
 
           <h3>Custom Configuration</h3>
 
-          <pre class="code-block"><code>- uses: danfry1/typediff@v1
+          <pre class="code-block"><code>- uses: danfry1/typediff@v0
   with:
     severity: major
     fail-on: minor
