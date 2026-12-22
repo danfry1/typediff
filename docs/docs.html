@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Documentation — typediff</title>
-    <meta name="description" content="Complete documentation for typediff — installation, CLI usage, programmatic API, configuration, GitHub Action, and how it works." />
+    <meta name="description" content="Complete documentation for typediff — installation, CLI usage, programmatic API, configuration, and how it works." />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="typediff" />
     <meta property="og:title" content="Documentation — typediff" />
-    <meta property="og:description" content="Complete documentation for typediff — CLI usage, programmatic API, configuration, and GitHub Action setup." />
+    <meta property="og:description" content="Complete documentation for typediff — CLI usage, programmatic API, and configuration." />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Documentation — typediff" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
@@ -66,7 +66,6 @@
             <a href="#type-change">Change</a>
 
             <h4>Integrations</h4>
-            <a href="#github-action">GitHub Action</a>
 
             <h4>Internals</h4>
             <a href="#how-it-works">How It Works</a>
@@ -82,19 +81,18 @@
           <!-- ── Installation ── -->
           <h2 id="installation">Installation</h2>
 
-          <p>Install globally or use directly with <code>npx</code>:</p>
+          <p>Retired: typediff is no longer developed, and was never published to npm or as a GitHub Action. Build it from source:</p>
 
-          <pre class="code-block"><code>npm install -g typediff
-
-# or run directly without installing
-npx typediff inspect &lt;pkg@old&gt; &lt;pkg@new&gt;</code></pre>
+          <pre class="code-block"><code>bun install
+bun run build
+node packages/typediff/dist/cli/index.js inspect &lt;pkg@old&gt; &lt;pkg@new&gt;</code></pre>
 
           <!-- ── Quick Start ── -->
           <h2 id="quick-start">Quick Start</h2>
 
           <p>Compare two versions of any npm package:</p>
 
-          <pre class="code-block"><code>npx typediff inspect zod@3.22.0 zod@3.23.0</code></pre>
+          <pre class="code-block"><code>node packages/typediff/dist/cli/index.js inspect zod@3.22.0 zod@3.23.0</code></pre>
 
           <p>typediff downloads both versions, extracts their public API surfaces using the TypeScript compiler, and produces a structured diff with a semver verdict.</p>
 
@@ -341,65 +339,6 @@ const baseline = await loadSnapshot('./baseline.json')</code></pre>
 }</code></pre>
 
           <p>The <code>path</code> field uses dot notation for nested members (e.g., <code>ColumnBuilder.$onUpdate</code>). The <code>semver</code> field reflects the severity after applying TypeScript assignability checks.</p>
-
-          <!-- ── GitHub Action ── -->
-          <h2 id="github-action">GitHub Action</h2>
-
-          <p>Zero-config type verification for dependency PRs. The action compares type definitions for every dependency changed in the PR, posts a comment summarizing the results, and fails the check if a "minor" or "patch" bump actually contains breaking type changes.</p>
-
-          <pre class="code-block"><code>name: Verify Dependency Updates
-on:
-  pull_request:
-    paths:
-      - 'package.json'
-      - 'package-lock.json'
-
-jobs:
-  verify-deps:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: danfry1/typediff@v1</code></pre>
-
-          <h3>Action Inputs</h3>
-
-          <div class="docs-table-wrap">
-            <table>
-              <thead>
-                <tr><th>Input</th><th>Description</th><th>Default</th></tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>severity</code></td>
-                  <td>Minimum severity to report (<code>major</code>, <code>minor</code>, <code>patch</code>)</td>
-                  <td><code>minor</code></td>
-                </tr>
-                <tr>
-                  <td><code>fail-on</code></td>
-                  <td>Fail when actual semver exceeds claimed (<code>major</code>, <code>minor</code>, <code>never</code>)</td>
-                  <td><code>major</code></td>
-                </tr>
-                <tr>
-                  <td><code>ignore</code></td>
-                  <td>Packages to skip (comma-separated glob patterns)</td>
-                  <td>&mdash;</td>
-                </tr>
-                <tr>
-                  <td><code>github-token</code></td>
-                  <td>GitHub token for comments and check status</td>
-                  <td><code>${{ github.token }}</code></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <h3>Custom Configuration</h3>
-
-          <pre class="code-block"><code>- uses: danfry1/typediff@v1
-  with:
-    severity: major
-    fail-on: minor
-    ignore: "@types/node,internal-*"</code></pre>
 
           <!-- ── How It Works ── -->
           <h2 id="how-it-works">How It Works</h2>
