@@ -37,10 +37,12 @@
           your build breaks Monday morning&mdash;typediff catches that before it ships.
         </p>
 
+        <p class="hero-sub">Retired: typediff is no longer developed, and was never published to npm or as a GitHub Action.</p>
+
         <div class="install-block">
           <div class="install-cmd">
-            <code><span class="prefix">$</span> npx typediff inspect zod@3.22.0 zod@3.23.0</code>
-            <button class="copy-btn" data-copy="npx typediff inspect zod@3.22.0 zod@3.23.0">Copy</button>
+            <code><span class="prefix">$</span> node packages/typediff/dist/cli/index.js inspect zod@3.22.0 zod@3.23.0</code>
+            <button class="copy-btn" data-copy="node packages/typediff/dist/cli/index.js inspect zod@3.22.0 zod@3.23.0">Copy</button>
           </div>
         </div>
 
@@ -273,10 +275,10 @@
           <div class="authors-code code-border-green">
             <pre><code><span class="c-cmt"># Compare local build against latest published</span>
 npm run build
-npx typediff inspect ./dist
+node packages/typediff/dist/cli/index.js inspect ./dist
 
 <span class="c-cmt"># Gate releases in CI</span>
-npx typediff inspect ./dist --exit-code
+node packages/typediff/dist/cli/index.js inspect ./dist --exit-code
 
 <span class="c-cmt"># Add to package.json</span>
 {
@@ -290,64 +292,6 @@ npx typediff inspect ./dist --exit-code
 
       <div class="section-divider"><span class="sweep-dot"></span></div>
 
-      <!-- ── GitHub Action ── -->
-      <section class="section reveal" id="action">
-        <div class="action-section">
-          <span class="eyebrow">GitHub Action</span>
-          <h2>Zero-config type verification for dependency PRs</h2>
-          <p>
-            Compares type definitions for every dependency changed in the PR, posts a comment
-            summarizing the results, and fails the check if a "minor" or "patch" bump actually
-            contains breaking type changes.
-          </p>
-
-          <div class="action-yaml code-border-green">
-            <pre><code><span class="c-kw">name:</span> <span class="c-str">Verify Dependency Updates</span>
-<span class="c-kw">on:</span>
-  <span class="c-kw">pull_request:</span>
-    <span class="c-kw">paths:</span>
-      <span class="c-str">- 'package.json'</span>
-      <span class="c-str">- 'package-lock.json'</span>
-
-<span class="c-kw">jobs:</span>
-  <span class="c-kw">verify-deps:</span>
-    <span class="c-kw">runs-on:</span> <span class="c-str">ubuntu-latest</span>
-    <span class="c-kw">steps:</span>
-      <span class="c-str">- uses: actions/checkout@v4</span>
-      <span class="c-str">- uses: danfry1/typediff@v1</span></code></pre>
-          </div>
-
-          <div class="action-inputs">
-            <table>
-              <thead>
-                <tr><th>Input</th><th>Description</th><th>Default</th></tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>severity</code></td>
-                  <td>Minimum severity to report</td>
-                  <td><code>minor</code></td>
-                </tr>
-                <tr>
-                  <td><code>fail-on</code></td>
-                  <td>Fail when actual exceeds claimed</td>
-                  <td><code>major</code></td>
-                </tr>
-                <tr>
-                  <td><code>ignore</code></td>
-                  <td>Packages to skip (comma-separated globs)</td>
-                  <td>&mdash;</td>
-                </tr>
-                <tr>
-                  <td><code>github-token</code></td>
-                  <td>Token for comments and check status</td>
-                  <td><code>${{ github.token }}</code></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
     </main>
 
     <footer class="footer has-scanlines" style="position: relative;">

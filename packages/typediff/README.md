@@ -1,8 +1,9 @@
 # typediff
 
+> **Retired.** typediff is no longer developed. It was never published to npm or as a GitHub Action, so an npm package with this name is not this project.
+
 **Verify semver accuracy by diffing TypeScript types between package versions.**
 
-[![npm version](https://img.shields.io/npm/v/typediff)](https://www.npmjs.com/package/typediff)
 [![CI](https://github.com/danfry1/typediff/actions/workflows/ci.yml/badge.svg)](https://github.com/danfry1/typediff/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
@@ -11,7 +12,7 @@ npm semver is based on the honour system. `typediff` verifies it by actually dif
 ## Quick Start
 
 ```bash
-npx typediff inspect zod@3.22.0 zod@3.23.0
+node packages/typediff/dist/cli/index.js inspect zod@3.22.0 zod@3.23.0
 ```
 
 ```
@@ -52,15 +53,17 @@ typediff uses the TypeScript compiler to structurally compare the public API bet
 - **Zero false positives** -- uses TypeScript's own assignability checker
 - **Tested against real packages** -- lodash, axios, zod, TypeScript, drizzle-orm, react, vitest, and more
 
-## Install
+## Run from source
 
 ```bash
-npm install -g typediff
-# or run directly
-npx typediff inspect <pkg@old> <pkg@new>
+bun install
+bun run build
+node packages/typediff/dist/cli/index.js inspect <pkg@old> <pkg@new>
 ```
 
 ## Usage
+
+The examples write `typediff` for `node packages/typediff/dist/cli/index.js`.
 
 ### Compare two versions
 
@@ -163,52 +166,6 @@ Or add to `prepublishOnly`:
     "prepublishOnly": "typediff inspect ./dist --exit-code"
   }
 }
-```
-
-## GitHub Action
-
-Zero-config type verification for dependency PRs:
-
-```yaml
-name: Verify Dependency Updates
-on:
-  pull_request:
-    paths:
-      - 'package.json'
-      - 'package-lock.json'
-
-jobs:
-  verify-deps:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: danfry1/typediff@v1
-```
-
-The action compares type definitions for every dependency changed in the PR, posts a comment summarizing the results, and fails the check if a "minor" or "patch" bump actually contains breaking type changes.
-
-### Action Inputs
-
-| Input | Description | Default |
-|-------|-------------|---------|
-| `severity` | Minimum severity to report (`major`, `minor`, `patch`) | `minor` |
-| `fail-on` | Fail when actual semver exceeds claimed (`major`, `minor`, `never`) | `major` |
-| `ignore` | Packages to skip (comma-separated glob patterns) | |
-| `github-token` | GitHub token for comments and check status | `${{ github.token }}` |
-
-### Action Outputs
-
-| Output | Description |
-|--------|-------------|
-| `result` | Whether the check passed or failed (`pass` / `fail`) |
-| `actual-semver` | Highest actual semver level detected (`major`, `minor`, `patch`) |
-
-Use outputs in downstream steps:
-
-```yaml
-- uses: danfry1/typediff@v1
-  id: typediff
-- run: echo "Result: ${{ steps.typediff.outputs.result }}"
 ```
 
 ## How It Works
