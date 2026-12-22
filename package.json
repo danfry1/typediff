@@ -18,5 +18,6 @@
   "devDependencies": {
     "lefthook": "^2.1.4",
     "oxlint": "^1.56.0"
-  }
+  },
+  "trustedDependencies": []
 }
