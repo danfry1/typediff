@@ -1,0 +1,3 @@
+[install]
+# Seven days, in seconds: a compromised release is usually pulled within a week.
+minimumReleaseAge = 604800
